@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salida prototypes</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --text: #1d1d1b; --muted: #5f5e58;
+    --border: #e2e0d8; --accent: #1f6f5c; --accent-text: #ffffff;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #161614; --card: #1f1f1d; --text: #f1f0ea; --muted: #a9a79e;
+      --border: #34332f; --accent: #4fb89a; --accent-text: #0e1a16;
+    }
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 3.5rem 1.25rem; }
+  h1 { font-size: 2.25rem; margin: 0 0 .5rem; letter-spacing: -0.02em; }
+  .lede { color: var(--muted); font-size: 1.1rem; margin: 0 0 2.5rem; max-width: 40rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 1.5rem; display: flex; flex-direction: column;
+  }
+  .tag { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .card h2 { margin: .35rem 0 .5rem; font-size: 1.35rem; }
+  .card p { margin: 0 0 1.25rem; color: var(--muted); flex: 1; }
+  .btn {
+    display: inline-block; align-self: flex-start; background: var(--accent); color: var(--accent-text);
+    text-decoration: none; font-weight: 600; padding: .65rem 1.1rem; border-radius: 9px;
+  }
+  .btn:hover, .btn:focus-visible { opacity: .9; }
+  footer { margin-top: 2.5rem; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Salida prototypes</h1>
+  <p class="lede">Two clickable prototypes for the LTV final project: one for the person settling a balance, one for the collection agency’s agents. All data is fictional.</p>
+  <div class="grid">
+    <section class="card">
+      <span class="tag">For the consumer</span>
+      <h2>Consumer app</h2>
+      <p>Sign up, review the account, answer a few questions about income and expenses, and pick from payment plans tailored to those answers. Includes a credit page.</p>
+      <a class="btn" href="consumer/">Open consumer app →</a>
+    </section>
+    <section class="card">
+      <span class="tag">For the collector</span>
+      <h2>Collector portal</h2>
+      <p>The agent’s dashboard: client list, account details, contact history, payments, documents, and a negotiation assistant. Synced with the agency’s existing system.</p>
+      <a class="btn" href="collector/">Open collector portal →</a>
+    </section>
+  </div>
+  <footer>The two prototypes aren’t connected: actions in one don’t appear in the other.</footer>
+</main>
+</body>
+</html>
