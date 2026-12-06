@@ -1,0 +1,731 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Salida Collector Portal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: web portal for agents. Sign-in split screen; then a top bar, client list with agent profile, client detail pages, and a docked negotiation assistant. */
+/* Layout: kept from the earlier prototype — dark rail (top bar on phones), phone mock in the middle, "behind the screen" rules panel beside it. */
+:root{
+  --bg:#F3F6F5; --surface:#FFFFFF; --surface-2:#EAF0EE; --line:#D6E0DC; --line-2:#C3D0CB;
+  --fg:#12201C; --muted:#56675F; --faint:#7C8C86;
+  --accent:#0B6B5A; --accent-fg:#FFFFFF; --accent-soft:#D9EEE8; --rail:#0E2621; --rail-fg:#CFE3DC; --rail-mute:#7FA197;
+  --good:#1F7A49; --good-soft:#DBF0E2; --warn:#9A6210; --warn-soft:#FAEACD; --bad:#B3362F; --bad-soft:#F7DCD9; --info:#3155A0; --info-soft:#DEE5F5;
+  --sun:#C2571A; --sun-soft:#FBE3D3;
+  --font-ui:"Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1412; --surface:#141D1A; --surface-2:#1A2521; --line:#26332E; --line-2:#334440;
+  --fg:#E2EBE7; --muted:#97A9A2; --faint:#6E817A;
+  --accent:#48BFA4; --accent-fg:#06201A; --accent-soft:#163A32; --rail:#0A100E; --rail-fg:#CFE3DC; --rail-mute:#6F8C83;
+  --good:#5BC489; --good-soft:#163323; --warn:#E3A94B; --warn-soft:#3A2B12; --bad:#EE7168; --bad-soft:#3D1C1A; --info:#86A2E6; --info-soft:#1C2742;
+  --sun:#F09A5E; --sun-soft:#3A2214;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1412; --surface:#141D1A; --surface-2:#1A2521; --line:#26332E; --line-2:#334440;
+  --fg:#E2EBE7; --muted:#97A9A2; --faint:#6E817A;
+  --accent:#48BFA4; --accent-fg:#06201A; --accent-soft:#163A32; --rail:#0A100E; --rail-fg:#CFE3DC; --rail-mute:#6F8C83;
+  --good:#5BC489; --good-soft:#163323; --warn:#E3A94B; --warn-soft:#3A2B12; --bad:#EE7168; --bad-soft:#3D1C1A; --info:#86A2E6; --info-soft:#1C2742;
+  --sun:#F09A5E; --sun-soft:#3A2214;
+  color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:14px;line-height:1.45;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:600;letter-spacing:-.01em}
+h1{font-size:22px} h2{font-size:16px} h3{font-size:14px}
+.lbl{font-size:12px;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+.side{background:var(--rail);color:var(--rail-fg);padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;flex:none}
+.brand-name{font-weight:700;font-size:17px;letter-spacing:-.02em;color:#fff}
+.brand-sub{font-size:11.5px;color:var(--rail-mute)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--rail-fg);text-decoration:none;font-weight:500;white-space:nowrap}
+.nav a:hover{background:rgba(255,255,255,.06)}
+.nav a.on{background:rgba(255,255,255,.1);color:#fff}
+.nav .k{width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.nav .st{margin-left:auto;font-size:11px;color:var(--rail-mute);font-weight:500}
+.rail-h{font-size:11.5px;color:var(--rail-mute);font-weight:600;padding:0 10px 4px}
+.side-foot{margin-top:auto;font-size:11.5px;color:var(--rail-mute);line-height:1.5}
+.side-foot b{color:var(--rail-fg);font-weight:600}
+.main{min-width:0;padding-block:22px 48px;padding-left:28px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+.topbar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.topbar .sub{color:var(--muted);margin-top:4px;max-width:72ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.grid{display:grid;gap:14px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;background:var(--surface-2);color:var(--muted)}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--info-soft);color:var(--info)} .pill.acc{background:var(--accent-soft);color:var(--accent)} .pill.sun{background:var(--sun-soft);color:var(--sun)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer}
+.chip.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.hit td{background:var(--accent-soft)}
+td.r,th.r{text-align:right;white-space:nowrap}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.checks li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;font-size:12.5px}
+.ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700}
+.ic.ok{background:var(--good-soft);color:var(--good)} .ic.wa{background:var(--warn-soft);color:var(--warn)} .ic.no{background:var(--bad-soft);color:var(--bad)}
+.checks b{font-weight:600;display:block}
+.checks span{color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.fix{border-left:3px solid var(--sun);background:var(--sun-soft);border-radius:0 8px 8px 0;padding:8px 11px;font-size:12.5px;margin-top:10px}
+.fix b{color:var(--sun)}
+.src{font-size:11.5px;color:var(--faint)}
+/* phone */
+.bwrap{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;align-items:start}
+.phone{background:var(--surface);border:1px solid var(--line-2);border-radius:30px;padding:9px;box-shadow:0 14px 40px rgba(10,40,34,.12);position:sticky;top:16px}
+.screen{border-radius:22px;overflow:hidden;background:var(--bg);font-size:14.5px;display:flex;flex-direction:column;height:min(780px,calc(100dvh - 60px));min-height:560px}
+.ph-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.ph-bar b{color:var(--fg);font-size:14.5px}
+.ph-body{padding:16px;display:flex;flex-direction:column;gap:13px;overflow-y:auto;flex:1}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line)}
+.tabs button{border:0;background:transparent;padding:9px 2px 11px;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs button i{width:22px;height:4px;border-radius:2px;background:transparent}
+.tabs button.on{color:var(--accent)} .tabs button.on i{background:var(--accent)}
+.tabs button[disabled]{opacity:.35;cursor:not-allowed}
+.hero{background:var(--accent);color:var(--accent-fg);border-radius:16px;padding:16px 18px}
+.hero .k{font-size:12.5px;opacity:.85}
+.hero .big{font-family:var(--font-num);font-size:30px;font-weight:600;letter-spacing:-.03em;margin:2px 0}
+.hero.sun{background:var(--sun);color:#fff}
+.hero.bad{background:var(--bad);color:#fff}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin-bottom:6px}
+.opt{border:1.5px solid var(--accent);border-radius:14px;padding:14px;background:var(--surface)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+details.other{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px}
+details.other summary{cursor:pointer;font-weight:600;font-size:13.5px}
+.q{font-size:20px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.ans{display:flex;flex-direction:column;gap:8px}
+.ans button{text-align:left;border:1.5px solid var(--line-2);background:var(--surface);border-radius:12px;padding:13px 14px;font-weight:600;cursor:pointer}
+.ans button:hover{border-color:var(--accent)}
+.steps{display:flex;gap:5px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--accent)}
+.bbtn{width:100%;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+.bbtn.sec{background:transparent;color:var(--accent);border:1.5px solid var(--line-2)}
+.bbtn[disabled]{opacity:.45;cursor:not-allowed}
+.banner{border-radius:12px;padding:11px 13px;font-size:13px}
+.banner.bad{background:var(--bad-soft);color:var(--bad)} .banner.good{background:var(--good-soft);color:var(--good)} .banner.info{background:var(--info-soft);color:var(--info)} .banner.warn{background:var(--warn-soft);color:var(--warn)}
+.prog{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden;margin:8px 0 4px;position:relative}
+.prog i{display:block;height:100%;background:var(--good);border-radius:5px}
+.prog.light{background:rgba(255,255,255,.25)} .prog.light i{background:#fff}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.drow:last-child{border-bottom:0}
+.drow .s{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.trio div{background:var(--surface-2);border-radius:10px;padding:9px 10px}
+.trio b{display:block;font-family:var(--font-num);font-size:17px;letter-spacing:-.02em}
+.trio span{font-size:11.5px;color:var(--muted)}
+.trio .walk{background:var(--bad-soft)} .trio .walk span,.trio .walk b{color:var(--bad)}
+.script{white-space:pre-wrap;font-size:13.5px;background:var(--surface-2);border-radius:10px;padding:11px 12px;line-height:1.5}
+.tick{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:start;font-size:13.5px;padding:7px 0;cursor:pointer}
+.tick input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line-2);border-radius:10px;padding:10px;background:var(--surface);font-size:16px;font-weight:400;color:var(--fg);width:100%}
+.cal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.cal i{aspect-ratio:1;border-radius:50%;background:var(--surface-2);border:2px solid var(--line-2)}
+.cal i.done{background:var(--good);border-color:var(--good)} .cal i.miss{background:transparent;border-style:dashed} .cal i.next{border-color:var(--accent)}
+.celebrate{background:var(--sun-soft);border:1.5px solid var(--sun);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.celebrate b{color:var(--sun);display:block;font-size:15px}
+.celebrate button{border:0;background:transparent;color:var(--sun);font-weight:700;cursor:pointer}
+.chat{display:flex;flex-direction:column;gap:8px}
+.msg{max-width:86%;padding:9px 12px;border-radius:12px;font-size:13.5px;white-space:pre-wrap}
+.msg.them{align-self:flex-start;background:var(--surface-2);border-bottom-left-radius:4px}
+.msg.coach{align-self:flex-end;background:var(--accent-soft);border-bottom-right-radius:4px}
+.msg.coach.stop{background:var(--bad-soft);color:var(--bad)}
+.msg .who{display:block;font-size:11px;color:var(--faint);margin-bottom:2px}
+.pin{position:sticky;top:-16px;z-index:2;margin:-16px -16px 0;padding:10px 16px;background:var(--bad-soft);color:var(--bad);font-size:13px;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+.pin b{font-family:var(--font-ui);color:var(--accent);text-align:right}
+.compose{display:flex;gap:6px}
+.compose input{flex:1;border:1px solid var(--line-2);border-radius:10px;padding:9px 10px;background:var(--surface);font-size:16px}
+.fine{font-size:11.5px;color:var(--faint);line-height:1.5}
+.toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:11px 14px;border-radius:9px;font-size:13px;max-width:min(420px,calc(100vw - 32px));box-shadow:0 8px 28px rgba(0,0,0,.22);z-index:40}
+@media (max-width:1100px){.bwrap{grid-template-columns:minmax(0,1fr)} .phone{position:static;max-width:420px;width:100%;margin-inline:auto} .screen{height:720px}}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;height:auto;flex-direction:row;align-items:center;gap:12px;padding-block:10px;padding-right:max(16px,env(safe-area-inset-right,0px));overflow-x:auto;overflow-y:hidden}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--rail)}
+  .brand-sub,.side-foot,.rail-h,#profNav,#nav{display:none}
+  .nav{flex-direction:row}
+  .nav a{padding:7px 10px}
+  .main{padding-left:max(16px,env(safe-area-inset-left,0px))}
+  .profsel{display:flex!important}
+}
+.profsel{display:none;margin-bottom:12px}
+@media (max-width:420px){.phone{padding:6px;border-radius:24px} .ph-body{padding:13px} .trio b{font-size:15px}}
+</style>
+<style>
+.top{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line);padding-block:10px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));display:flex;align-items:center;justify-content:space-between;gap:12px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:11;background:var(--surface)}
+.top .brand-name{color:var(--fg)}
+.top nav{display:flex;gap:4px}
+.top nav a{padding:7px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;font-size:13.5px}
+.top nav a.on{background:var(--surface-2);color:var(--fg)}
+.who{display:flex;align-items:center;gap:10px;font-size:13px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:700;font-size:12.5px;flex:none}
+.av.lg{width:56px;height:56px;font-size:18px}
+.av.c{background:var(--accent-soft);color:var(--accent)}
+.wrapc{max-width:1280px;margin:0 auto;padding-block:22px 110px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.rowsb{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px}
+.kpi .v{font-family:var(--font-num);font-size:23px;font-weight:600;margin-top:4px;letter-spacing:-.03em}
+.kpi .d{font-size:12px;color:var(--muted)}
+.mainGrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+.agent{display:flex;gap:14px;align-items:center}
+.ctable td{vertical-align:middle;padding:11px 10px;font-size:13.5px}
+.ctable th{padding:8px 10px}
+.ctable tbody tr{cursor:pointer}
+.ctable tbody tr:hover td{background:var(--surface-2)}
+.ctable .nm{min-width:170px}
+.ctable .nm b{display:block}
+.ctable .nm span{font-size:12px;color:var(--muted)}
+.mini{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;width:110px;margin-top:4px}
+.mini i{display:block;height:100%;background:var(--good)}
+.search{border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;background:var(--surface);font-size:14px;min-width:200px}
+.task{display:grid;grid-template-columns:6px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+.task:last-child{border-bottom:0}
+.task i{border-radius:3px;background:var(--line-2)} .task i.bad{background:var(--bad)} .task i.warn{background:var(--warn)} .task i.acc{background:var(--accent)}
+.detail{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.facts div{background:var(--surface);padding:9px 11px}
+.facts .l{font-size:11.5px;color:var(--muted);font-weight:600}
+.facts .v{font-size:14.5px;font-weight:600;margin-top:2px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.pc{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.pc.rec{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pc.over{opacity:.6}
+.evbar{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.evbar i{display:block;height:100%;background:var(--accent)}
+.kv2{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12.5px;margin:0}
+.kv2 dt{color:var(--muted)} .kv2 dd{margin:0;font-family:var(--font-num);text-align:right}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dt{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2)}
+.dt.paid{background:var(--good);border-color:var(--good)} .dt.miss{background:var(--bad);border-color:var(--bad)} .dt.next{border-color:var(--warn);background:var(--warn-soft)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.tl li:last-child{border-bottom:0}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.seg.sm2{padding:2px}
+.seg.sm2 button{padding:3px 10px;font-size:12px}
+.shbar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin:6px 0 4px}
+.shbar i{display:block;height:100%}
+.goodk .shbar i{background:var(--good)} .warnk .shbar i{background:var(--warn)} .badk .shbar i{background:var(--bad)}
+.badk{border-color:var(--bad)} .warnk{border-color:var(--warn)}
+.toast{right:auto;left:max(16px,env(safe-area-inset-left,0px))}
+.tl.ch li{grid-template-columns:56px minmax(0,1fr) auto;align-items:start}
+.src2{font-size:11px;color:var(--faint);white-space:nowrap}
+.cthread{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto}
+.cthread .say,.cthread .them{max-width:90%}
+.compose select{border:1px solid var(--line-2);border-radius:10px;padding:8px;background:var(--surface);font-size:14px}
+.tl .t{color:var(--muted);font-size:12px;font-family:var(--font-num)}
+.policy{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}
+.policy label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+.policy output{font-family:var(--font-num);color:var(--fg);font-size:13px}
+.policy input{width:100%;accent-color:var(--accent)}
+.back{font-weight:600;text-decoration:none;font-size:13.5px}
+/* sign in */
+.signin{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.sbrand{background:var(--rail);color:#fff;padding:48px max(5vw,24px);display:flex;flex-direction:column;justify-content:space-between;gap:30px}
+.sbrand h1{font-size:46px;letter-spacing:-.03em;margin-top:18px}
+.sbrand .m{font-size:20px;color:#9fe0cd;font-weight:600;margin-top:6px}
+.sbrand p{color:var(--rail-fg);max-width:42ch;font-size:15px}
+.sbrand ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;color:var(--rail-fg);font-size:14px}
+.sbrand li::before{content:"✓";color:#9fe0cd;font-weight:700;margin-right:8px}
+.sform{display:flex;align-items:center;justify-content:center;padding:40px max(5vw,16px)}
+.sform form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+.sso{display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid var(--line-2);background:var(--surface);border-radius:10px;padding:11px;font-weight:600;font-size:14.5px;cursor:pointer;color:var(--fg)}
+.sso:hover{border-color:var(--accent)}
+.or{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12.5px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line-2);border-radius:10px;padding:10px;background:var(--surface);font-size:15px;font-weight:400;color:var(--fg);width:100%}
+.bbtn{width:100%;border:0;border-radius:10px;padding:12px;font-weight:700;font-size:15px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+/* assistant */
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:13px 18px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 10px 30px rgba(10,40,34,.28)}
+.asst{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;width:min(400px,calc(100vw - 32px));height:min(640px,calc(100dvh - 120px));background:var(--surface);border:1px solid var(--line-2);border-radius:16px;box-shadow:0 18px 50px rgba(10,40,34,.25);display:flex;flex-direction:column;overflow:hidden}
+.asst header{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.asst header select{border:1px solid var(--line-2);border-radius:8px;padding:7px 8px;background:var(--surface);font-size:13.5px}
+.asst .x{border:0;background:var(--surface-2);border-radius:50%;width:28px;height:28px;cursor:pointer;color:var(--muted);font-weight:700}
+.pin{position:static;margin:0;top:auto;border-bottom:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-size:12.5px;padding:7px 14px;display:flex;justify-content:space-between;gap:8px}
+.pin b{font-family:var(--font-ui);color:var(--accent);text-align:right}
+.abody{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.them{align-self:flex-start;background:var(--surface-2);border-radius:12px;border-bottom-left-radius:4px;padding:8px 11px;font-size:13.5px;max-width:88%}
+.them small{display:block;font-size:11px;color:var(--faint)}
+.say{align-self:flex-end;max-width:94%;background:var(--accent-soft);border-radius:12px;border-bottom-right-radius:4px;padding:9px 11px;font-size:13.5px}
+.say b{display:block;font-size:11.5px;color:var(--accent);margin-bottom:2px}
+.say.stop{background:var(--bad-soft)} .say.stop b{color:var(--bad)}
+.say .pill{margin-top:5px}
+.afoot{border-top:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.afoot .chips{max-height:76px;overflow-y:auto}
+.afoot .chip{font-size:12px;padding:4px 10px}
+.compose{display:flex;gap:6px}
+.compose input{flex:1;border:1px solid var(--line-2);border-radius:10px;padding:9px 10px;background:var(--surface);font-size:15px}
+.grp{font-size:11px;font-weight:700;color:var(--faint);width:100%}
+@media (max-width:1050px){.mainGrid,.detail{grid-template-columns:minmax(0,1fr)} .signin{grid-template-columns:minmax(0,1fr)} .sbrand ul{display:none}}
+@media (max-width:700px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))} .top nav{display:none} .who .nm2{display:none} .hide-s{display:none} .fab span{display:none} .fab{padding:14px}}
+</style>
+<style>
+/* Visual refresh. Palette inspired by Stripe's site: deep navy ink, violet-blue lead, cyan support, coral spark. */
+:root{
+  --bg:#F6F8FC; --surface:#FFFFFF; --surface-2:#EEF1F8; --line:#E3E8F2; --line-2:#CDD5E4;
+  --fg:#0A2540; --muted:#4E5D78; --faint:#8792A8;
+  --accent:#635BFF; --accent-fg:#FFFFFF; --accent-soft:#ECEBFF; --rail:#0A2540; --rail-fg:#D6DEF0; --rail-mute:#9AA8C7;
+  --good:#0E9F6E; --good-soft:#DCF6EB; --warn:#B86E00; --warn-soft:#FDF0D5; --bad:#E5484D; --bad-soft:#FDE6E7; --info:#0089C7; --info-soft:#DDF2FC;
+  --cyan:#00C2FF; --coral:#FF7A59; --sun:#FF7A59; --sun-soft:#FFE9E2;
+  --grad:linear-gradient(135deg,#635BFF 0%,#7B6CFF 40%,#00C2FF 100%);
+  --font-ui:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num:"Plus Jakarta Sans", system-ui, sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B1221; --surface:#111B2E; --surface-2:#18243A; --line:#22314B; --line-2:#2E4060;
+  --fg:#E8EEF9; --muted:#A3B1C9; --faint:#70809C;
+  --accent:#8B85FF; --accent-fg:#0B1221; --accent-soft:#25244F; --rail:#060C18;
+  --good:#34D399; --good-soft:#10322A; --warn:#F5B544; --warn-soft:#3A2C10; --bad:#FF6B70; --bad-soft:#3D1A1E; --info:#38BDF8; --info-soft:#0F2D3E;
+  --sun-soft:#3A2018; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B1221; --surface:#111B2E; --surface-2:#18243A; --line:#22314B; --line-2:#2E4060;
+  --fg:#E8EEF9; --muted:#A3B1C9; --faint:#70809C;
+  --accent:#8B85FF; --accent-fg:#0B1221; --accent-soft:#25244F; --rail:#060C18;
+  --good:#34D399; --good-soft:#10322A; --warn:#F5B544; --warn-soft:#3A2C10; --bad:#FF6B70; --bad-soft:#3D1A1E; --info:#38BDF8; --info-soft:#0F2D3E;
+  --sun-soft:#3A2018; color-scheme:dark}
+body{background:var(--bg);font-family:var(--font-ui)}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+h1,h2{letter-spacing:-.02em}
+.brand-mark{background:var(--grad)!important;box-shadow:0 6px 16px rgba(99,91,255,.35)}
+.top{background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);transition:box-shadow .25s}
+.top.scrolled{box-shadow:0 8px 24px rgba(10,37,64,.08)}
+.panel,.kpi{border-radius:var(--r);border-color:var(--line);box-shadow:0 1px 2px rgba(10,37,64,.04),0 8px 24px rgba(10,37,64,.04);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+.kpi:hover,.pc:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(10,37,64,.10)}
+.kpi .v{font-size:26px;font-weight:700}
+.kpi .lbl{display:flex;align-items:center;gap:8px}
+.kpi .lbl::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--kc,var(--accent))}
+.kpis .kpi:nth-child(1){--kc:var(--accent)} .kpis .kpi:nth-child(2){--kc:var(--cyan)} .kpis .kpi:nth-child(3){--kc:var(--coral)} .kpis .kpi:nth-child(4){--kc:var(--bad)}
+.kpis .kpi.goodk{--kc:var(--good)} .kpis .kpi.warnk{--kc:var(--warn)}
+.btn{border-radius:10px;transition:transform .15s,box-shadow .2s,border-color .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary,.bbtn{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(99,91,255,.30)}
+.btn.primary:hover,.bbtn:hover{box-shadow:0 10px 26px rgba(99,91,255,.40);color:#fff}
+.chip{transition:background .2s,border-color .2s}
+.chip.on,.seg button.on{background:var(--fg);color:var(--bg)}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+.ctable tbody tr{transition:background .2s}
+.ctable tbody tr:hover td{background:var(--accent-soft)}
+.ctable .nm{display:flex;gap:10px;align-items:center}
+.ctable .nm .ini{color:#fff;font-size:12px}
+.ini{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;flex:none}
+.mini i,.prog i{background:linear-gradient(90deg,var(--good),#2BD49A)}
+.evbar i{background:var(--grad)}
+.av{background:var(--grad)} .av.c{background:var(--accent-soft);color:var(--accent)}
+/* hero greeting */
+.hero2{position:relative;overflow:hidden;border:0;background:radial-gradient(120% 140% at 0% 0%,#1B2E5A 0%,#0A2540 55%,#13104A 100%);color:#fff;padding:20px 22px}
+.hero2 .muted{color:#B9C6E4}
+.hero2::before,.hero2::after{content:"";position:absolute;border-radius:50%;filter:blur(40px);opacity:.55;pointer-events:none}
+.hero2::before{width:260px;height:260px;right:120px;top:-120px;background:#635BFF;animation:drift 14s ease-in-out infinite}
+.hero2::after{width:220px;height:220px;right:-40px;bottom:-130px;background:#00C2FF;animation:drift 18s ease-in-out infinite reverse}
+.hero2 > *{position:relative;z-index:1}
+.hero2 .av{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.hero2 .agent{flex-wrap:wrap}
+.mas{display:flex;align-items:center;gap:12px;margin-left:auto}
+.bubble{background:#fff;color:#0A2540;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px;max-width:250px;box-shadow:0 10px 24px rgba(0,0,0,.18);font-weight:500}
+.bubble b{display:block;font-size:11.5px;color:var(--accent);margin-bottom:1px}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-30px,20px)}}
+/* mascot */
+.sal{flex:none;overflow:visible}
+.sal .bodyg{animation:bob 3.2s ease-in-out infinite;transform-origin:60px 100px}
+.sal .eye{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
+.sal .drop{animation:drip 2.4s ease-in infinite}
+.sal .wave{animation:wave 1.6s ease-in-out infinite;transform-origin:30px 74px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes drip{0%{transform:translateY(-4px);opacity:0}30%{opacity:1}100%{transform:translateY(8px);opacity:0}}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-22deg)}}
+/* sign-in */
+.sbrand{position:relative;overflow:hidden;background:radial-gradient(90% 80% at 10% 10%,#2A2380 0%,transparent 60%),radial-gradient(70% 70% at 90% 90%,#006E99 0%,transparent 60%),#0A2540}
+.sbrand::after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:#FF7A59;filter:blur(90px);opacity:.28;right:-80px;top:30%;animation:drift 16s ease-in-out infinite}
+.sbrand > *{position:relative;z-index:1}
+.sbrand .m{color:#8FE3FF}
+.sbrand li::before{color:#8FE3FF}
+.sso{border-radius:12px;transition:transform .15s,border-color .2s,box-shadow .2s}
+.sso:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(10,37,64,.08)}
+/* assistant */
+.fab{background:var(--grad);box-shadow:0 12px 30px rgba(99,91,255,.45);padding:8px 18px 8px 8px}
+.fab .face{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.fab::before{content:"";position:absolute;inset:0;border-radius:999px;box-shadow:0 0 0 0 rgba(99,91,255,.5);animation:ring 2.6s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(99,91,255,.45)}80%,100%{box-shadow:0 0 0 16px rgba(99,91,255,0)}}
+.asst{border-radius:20px;animation:pop .28s cubic-bezier(.2,.8,.2,1.15)}
+.asst header{background:linear-gradient(135deg,var(--accent-soft),transparent)}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.say{background:var(--accent-soft)} .say b{color:var(--accent)}
+/* scroll reveal */
+.rv{opacity:0;transform:translateY(16px)}
+.rv.in{opacity:1;transform:none;transition:opacity .6s ease var(--d,0s),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.sal *,.hero2::before,.hero2::after,.sbrand::after,.fab::before{animation:none!important}.kpi:hover,.pc:hover,.btn:hover{transform:none}}
+@media (max-width:700px){.mas{margin-left:0;width:100%}.bubble{max-width:none;flex:1}.fab{padding:6px}.fab .face{width:40px;height:40px}}
+</style>
+<div id="app"></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const pct=x=>Math.round(x*100)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r5=x=>Math.round(x/5)*5;
+const sig=x=>1/(1+Math.exp(-x));
+const TODAY=new Date(2026,11,2);
+const D=(m,d,y=2026)=>new Date(y,m-1,d);
+const addD=(d,n)=>new Date(d.getTime()+n*864e5);
+const addM=(d,n)=>new Date(d.getFullYear(),d.getMonth()+n,d.getDate());
+const fd=d=>d.toLocaleDateString('en-US',d.getFullYear()===2026?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'});
+const fdw=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const LBL={freq:{weekly:'Weekly',biweekly:'Every 2 weeks',semi:'Twice a month',monthly:'Monthly',irregular:'Varies'},lump:{none:'None now','500':'Up to $500','1500':'$500–1,500',more:'Over $1,500',later:'In 2–3 months'},change:{none:'None',hours:'Hours cut / job loss',medical:'Medical',bills:'Other bills'}};
+const nextPay=f=>({weekly:D(12,4),biweekly:D(12,4),semi:D(12,15),monthly:D(1,1,2027),irregular:D(12,7)}[f]);
+const ST={
+  invited:['Invited, not signed up','','Resend the app link by text'],
+  intake:['Answering questions','info','Nudge them to finish the questions'],
+  choosing:['Viewing plans','acc','Call while the offer is fresh'],
+  ontrack:['On a plan · on track','good','Nothing needed'],
+  missed:['Missed a payment','bad','Call to re-plan or move the date'],
+  request:['Request open','warn','Approve or counter'],
+  dispute:['Dispute · collection paused','warn','Mail verification of the debt'],
+  attorney:['Represented by attorney','warn','Contact the attorney only'],
+  paid:['Paid off','good','Close the account'],
+};
+const C=(id,name,creditor,last4,bal,dpd,score,state,phone,status,it,extra={})=>({id,name,first:name.split(' ')[0],creditor,last4,bal,dpd,score,state,phone,status,it,notes:[],...extra});
+const CLIENTS=[
+  C('k1','Marcus Bell','Northwind Card','4821',4820,240,588,'OH','(614) 555-0142','choosing',{inc:3600,freq:'biweekly',ess:2700,lump:'500',change:'hours'},{last:'Viewed plans · Dec 1',tl:[['Dec 1','Viewed 4 plans in the app; hasn’t chosen yet'],['Dec 1','Finished the questions'],['Dec 1','Signed up with Google'],['Nov 30','App invite sent by text'],['Oct 2','Placed by Northwind Card']]}),
+  C('k2','Dana Okafor','Lakeside Mastercard','7710',9310,300,574,'TX','(512) 555-0188','ontrack',{inc:5200,freq:'monthly',ess:3900,lump:'none',change:'none'},{plan:{name:'12-month settlement',per:667,n:12,start:D(9,1),paid:4,total:8005},last:'Paid $667 · Dec 1',tl:[['Dec 1','Payment 4 of 12 received, $667'],['Nov 1','Payment 3 of 12 received'],['Oct 1','Payment 2 of 12 received'],['Sep 1','Payment 1 of 12 received'],['Aug 28','Chose the 12-month settlement']]}),
+  C('k3','Luis Ferreira','Summit Rewards Card','3302',2150,160,612,'FL','(305) 555-0119','ontrack',{inc:2400,freq:'weekly',ess:2100,lump:'later',change:'bills'},{plan:{name:'Save, then pay once',per:0,n:1,start:D(2,20,2027),paid:0,total:1290,saved:430},last:'Logged savings · Nov 29',tl:[['Nov 29','Logged $430 saved toward $1,290'],['Oct 30','Chose save, then pay once (40% off)']]}),
+  C('k4','Priya Raman','Brightline Card','9054',1240,120,668,'NJ','(201) 555-0163','paid',{inc:6200,freq:'semi',ess:3800,lump:'more',change:'none'},{plan:{name:'Pay once',per:745,n:1,start:D(11,20),paid:1,total:745},last:'Paid in full · Nov 20',tl:[['Nov 20','Paid $745 once, account settled'],['Nov 18','Chose pay once']]}),
+  C('k5','Kevin Doyle','Harbor Bank Visa','1187',12480,420,521,'PA','(412) 555-0107','request',{inc:4400,freq:'biweekly',ess:4000,lump:'none',change:'medical'},{req:{ask:150,when:'After my next payday',reason:'The payments are too high'},last:'Sent a request · Dec 1',tl:[['Dec 1','Asked for $150 a month: “The payments are too high”'],['Dec 1','Finished the questions'],['Nov 27','Signed up with Apple']]}),
+  C('k6','Aisha Mensah','Lakeside Mastercard','4420',5530,205,589,'GA','(404) 555-0172','missed',{inc:3800,freq:'biweekly',ess:2600,lump:'1500',change:'none'},{plan:{name:'$1,500 down, then 6 payments',per:414,n:7,start:D(10,1),paid:2,missed:1,total:3984,down:1500},last:'Missed $414 · Dec 1',tl:[['Dec 1','Payment of $414 not received'],['Nov 1','Payment 1 of 6 received, $414'],['Oct 1','Down payment received, $1,500']]}),
+  C('k7','Hannah Novak','Northwind Card','6631',3390,321,596,'MI','(313) 555-0145','invited',null,{last:'Invite sent · Nov 28',tl:[['Nov 28','App invite sent by text'],['Oct 2','Placed by Northwind Card']]}),
+  C('k8','Derek Simmons','Summit Rewards Card','2215',10920,455,538,'AZ','(602) 555-0131','intake',null,{q:2,last:'Answered 2 of 5 · Nov 30',tl:[['Nov 30','Answered 2 of 5 questions'],['Nov 30','Signed up with email']]}),
+  C('k9','Olivia Grant','Harbor Bank Visa','8890',6890,298,563,'IL','(312) 555-0166','dispute',null,{last:'Disputed · Nov 26',tl:[['Nov 26','Disputed the debt in the app; collection paused'],['Nov 25','Signed up with Google']]}),
+  C('k10','Jordan Price','Brightline Card','5576',3960,178,607,'NC','(919) 555-0124','attorney',null,{last:'Attorney on file · Nov 21',tl:[['Nov 21','Said he has a lawyer; attorney contact on file'],['Nov 20','Signed up with phone number']]}),
+  C('k11','Mei Lin','Northwind Card','3018',1475,132,655,'WA','(206) 555-0158','ontrack',{inc:3500,freq:'semi',ess:2900,lump:'none',change:'bills'},{plan:{name:'Full balance, lowest payment',per:125,n:12,start:D(8,1),paid:5,total:1475},last:'Paid $125 · Dec 1',tl:[['Dec 1','Payment 5 of 12 received, $125'],['Aug 10','Chose full balance, lowest payment']]}),
+  C('k12','Tomás Reyes','Summit Rewards Card','7741',860,74,702,'WA','(206) 555-0199','invited',null,{last:'Invite sent · Nov 30',tl:[['Nov 30','App invite sent by text'],['Nov 14','Placed by Summit']]}),
+];
+const cl=id=>CLIENTS.find(c=>c.id===id);
+const S={signed:false,view:'home',sel:null,filter:'all',q:'',policy:{maxDisc:.40,maxTerm:24,minPay:50,hold:7},asst:false,ctx:'k1',chats:{},rungs:{},dtab:'overview',chf:'all',extra:{},msgs:{}};
+
+/* ---------- plan engine (same rules as the consumer app) ---------- */
+function engine(c){
+  const it=c.it,P=S.policy,B=c.bal;if(!it)return null;
+  const free=Math.max(0,it.inc-it.ess),hard=it.change!=='none',cap=Math.max(P.minPay,r5(free*(hard?.4:.5)));
+  const L={none:0,'500':500,'1500':1500,more:1e9,later:1e9}[it.lump]||0,later=it.lump==='later',pay0=addD(nextPay(it.freq),1);
+  const dA=P.maxDisc,dB=P.maxDisc*.7,dC=P.maxDisc*.35,fitOf=r=>r<=1?'fits':r<=1.3?'stretch':'over';
+  const out=[];const tA=r5(B*(1-dA));
+  if(L>=tA){const d=later?addD(TODAY,75):pay0;out.push({k:'A',name:'Pay once',line:`One payment of ${money(tA)} by ${fd(d)}`,total:tA,mo:0,n:1,r:0,fit:'fits',pk:later?.8:.93,disc:dA})}
+  else{const m=Math.ceil((tA-L)/cap),d=addM(pay0,Math.max(1,m)-1);out.push({k:'A',name:'Save, then pay once',line:`${L?money(L)+' now, then save ':'Save '}${money(cap)}/mo, pay ${money(tA)} by ${fd(d)}`,total:tA,mo:cap,n:1,r:m<=9?.9:2,fit:m<=9?'fits':'over',pk:.72,disc:dA})}
+  const dBn=n=>n<=6?dB:P.maxDisc*.55;let nB=6,tB=0,down=0,rem=0;for(const n of [3,4,5,6,8,10]){nB=n;tB=r5(B*(1-dBn(n)));down=L&&L<1e9?Math.min(L,r5(tB*.5)):0;rem=tB-down;if(rem/n<=cap)break}const perB=Math.ceil(rem/nB);
+  out.push({k:'B',name:down?`${money(down)} down, then ${nB} payments`:`${nB}-month settlement`,line:down?`${money(down)} on ${fd(pay0)}, then ${nB} × ${money(perB)}`:`${nB} payments of ${money(perB)}`,total:tB,mo:perB,n:nB+(down?1:0),r:perB/cap,fit:fitOf(perB/cap),disc:1-tB/B});
+  const tC=r5(B*(1-dC)),nC=[6,9,12,18].filter(n=>n<=P.maxTerm).find(n=>tC/n<=cap)||Math.min(18,P.maxTerm),perC=Math.ceil(tC/nC);
+  out.push({k:'C',name:`${nC}-month settlement`,line:`${nC} payments of ${money(perC)}`,total:tC,mo:perC,n:nC,r:perC/cap,fit:fitOf(perC/cap),disc:dC});
+  const nD=Math.min(P.maxTerm,Math.max(6,Math.ceil(B/cap))),perD=Math.max(P.minPay,Math.ceil(B/nD));
+  out.push({k:'D',name:hard?'Hardship plan':'Full balance, lowest payment',line:`${nD} payments of ${money(perD)}${hard?', first one 30 days later':''}`,total:Math.min(B,perD*nD),mo:perD,n:nD,r:perD/cap,fit:fitOf(perD/cap),disc:0});
+  out.forEach(p=>{if(p.pk==null)p.pk=sig(3.5*(1.25-p.r))*Math.pow(.985,p.n-1);const pa=Math.min(.95,.45+.9*p.disc)*(p.fit==='fits'?1:p.fit==='stretch'?.7:.25);p.pa=pa;p.exp=pa*(p.pk*p.total+(1-p.pk)*(p.n>1?.35:0)*p.total)});
+  const pool=out.filter(p=>p.fit==='fits').length?out.filter(p=>p.fit==='fits'):out.filter(p=>p.fit==='stretch');
+  const rec=pool.length?pool.reduce((m,p)=>p.exp>m.exp?p:m):null;if(rec)rec.rec=true;
+  return {plans:out,cap,free,hard,rec,floor:r5(B*(1-P.maxDisc)),ladder:out.filter(p=>p.fit!=='over').sort((a,b)=>b.exp-a.exp)};
+}
+
+/* ---------- negotiation assistant ---------- */
+function parse(t){
+  t=t.replace(/[’‘]/g,"'");
+  if(/what time|call (at|after|before)|calling hours|\b(8|9) ?(am|pm|a\.m|p\.m)/i.test(t))return['time'];
+  if(/how (often|many times)|call .*(again|times)|too many calls/i.test(t))return['freq'];
+  if(/what (can|should) i offer|best plan|recommend|what plan/i.test(t))return['offer'];
+  if(/\bfloor\b|lowest (i|we) can|how low|minimum (i|we)/i.test(t))return['floor'];
+  if(/how (do|should) i (open|start)|opening|what do i say first/i.test(t))return['open'];
+  if(/don'?t owe|not mine|wrong amount|prove it|dispute|scam|never had/i.test(t))return['dispute'];
+  if(/lawyer|attorney|bankrupt/i.test(t))return['attorney'];
+  if(/stop calling|don'?t call|leave me alone|cease/i.test(t))return['cease'];
+  if(/\b(okay|ok|deal|agree|sounds good|let'?s do|i'?ll take|yes)\b/i.test(t))return['agree'];
+  if(/lost my job|hours|laid off|medical|hospital|sick/i.test(t))return['hardship'];
+  const m=t.replace(/,/g,'').match(/\$?\s?(\d{2,6})/);if(m)return['number',+m[1]];
+  if(/can'?t afford|too (high|much)|no money|broke|can'?t do/i.test(t))return['afford'];
+  if(/think about|call (you )?back|later|not sure|talk to my/i.test(t))return['think'];
+  if(/less|lower|better deal|more off|discount/i.test(t))return['less'];
+  return['other'];
+}
+const lc=s=>s.charAt(0).toLowerCase()+s.slice(1);
+function reply(c,kind,val){
+  const P=S.policy;
+  if(kind==='time')return {h:'Calling hours',t:`Call between 8 a.m. and 9 p.m. in the consumer’s local time${c?` (${c.state})`:''}, unless they’ve told you a time doesn’t work for them.`,c:'FDCPA §805(a)(1)'};
+  if(kind==='freq')return {h:'Call frequency',t:'Stay under 7 calls in 7 days about one debt, and wait 7 days after you’ve had a phone conversation about it. Texts and app messages are a better channel for reminders.',c:'Reg F call-frequency limit'};
+  if(kind==='attorney')return {stop:1,h:'Stop and get the attorney’s details',t:'“Thanks for telling me. Could I have your attorney’s name and phone number?” Then end the call. All contact goes through the attorney from here.',c:'FDCPA §805(a)(2)'};
+  if(kind==='dispute')return {stop:1,h:'Stop collecting',t:'“Understood. I’ve noted your dispute, and we’ll send you verification of the debt. We won’t ask for payment until then.” Log the dispute.',c:'FDCPA §809(b)'};
+  if(kind==='cease')return {stop:1,h:'Honor it',t:'“Understood, we’ll stop calling. Your plan options stay open in the app.” Update the contact preference.',c:'Contact preference recorded'};
+  if(!c)return {h:'Pick a consumer',t:'Choose a consumer at the top of this panel and I’ll tailor the offer, the floor and the talk track to their answers.',c:'General'};
+  const E=engine(c);
+  if(!E)return {h:`${c.first} hasn’t answered the questions yet`,t:`Without their budget I can’t size a plan. Say: “I can text you a link. It takes two minutes and shows plans with discounts built for your budget.” Balance is ${money(c.bal)}; the policy floor for a one-time payment is ${money(r5(c.bal*(1-P.maxDisc)))}.`,c:'Within policy'};
+  const L=E.ladder;if(!L.length)return {h:'Nothing fits their budget',t:`Ask what they can manage each payday and send it to a supervisor as a request. Affordable payment is about ${money(E.cap)} a month.`,c:'Needs approval'};
+  const rung=S.rungs[c.id]||0,cur=L[Math.min(rung,L.length-1)],desc=p=>`${lc(p.line)}, ${money(p.total)} in total`;
+  switch(kind){
+    case 'offer':return {h:`Lead with ${cur.name.toLowerCase()}`,t:`It has the best expected recovery (${money(cur.exp)}) of the plans that fit ${c.first}’s budget of about ${money(E.cap)} a month. Fallbacks in order: ${L.filter(p=>p!==cur).map(p=>p.name.toLowerCase()).join(', ')||'none'}.`,c:'Within policy'};
+    case 'floor':return {h:'Your floor',t:`One-time payment: ${money(E.floor)} (${pct(P.maxDisc)} off). Monthly: at least ${money(P.minPay)}, at most ${P.maxTerm} months. Anything lower needs a supervisor.`,c:'Policy'};
+    case 'open':return {h:'Opening',t:`“Hi ${c.first}, this is [your name] from Keystone Recovery Partners. This is a communication from a debt collector. I’m calling about your ${c.creditor} account. Based on what you shared in the app, ${desc(L[0])} would settle it${L[0].disc?` and save you ${money(c.bal-L[0].total)}`:''}. Does that work for you?”`,c:'Disclosure included'};
+    case 'agree':return {h:'Close it',t:`“Great. That’s ${desc(cur)}. I’m sending the agreement and the app link now, and you’ll get a reminder the day before each payment.”`,c:'Terms confirmed in writing'};
+    case 'hardship':{const d=E.plans.find(p=>p.k==='D');return {h:'Empathize, then offer the hardship plan',t:`“I’m sorry you’re dealing with that. We can keep it small: ${lc(d.line)}.” Don’t ask about medical or job details.`,c:'No pressure on hardship'}}
+    case 'afford':if(rung<L.length-1){S.rungs[c.id]=rung+1;const p=L[rung+1];return {h:`Step down to ${p.name.toLowerCase()}`,t:`“Let’s make it fit. How about ${desc(p)}? It’s set for the day after your payday.”`,c:'Within policy'}}
+      return {h:'Ask what they can do',t:`“What could you manage each payday?” Anything under ${money(E.plans.find(p=>p.k==='D').mo)} a month needs a supervisor.`,c:'Within policy'};
+    case 'number':{const n=val;if(n>=E.floor&&n<=c.bal)return {h:'That works as a lump sum',t:`“If you can pay ${money(n)} at once, I can settle the account for that. When could you send it?” Floor is ${money(E.floor)}.`,c:'At or above floor'};
+      const m=Math.ceil(E.floor/n);if(n>=P.minPay&&m<=P.maxTerm)return {h:'Accept it as a monthly amount',t:`“${money(n)} a month works. That’s ${m} payments, ${money(n*m)} in total. Shall I set it for the day after your payday?”`,c:'Within policy'};
+      return {h:'Too low to approve today',t:`“I can’t approve ${money(n)} today, but ${desc(L[L.length-1])} could work. Or I can send your number to a supervisor.”`,c:'Below policy: needs approval'}}
+    case 'think':return {h:'Give them time, keep the offer real',t:`“Of course. This offer is held until ${fdw(addD(TODAY,P.hold))}. I’ll send it to your phone. When’s a good time to check back?”`,c:'Real deadline from policy'};
+    case 'less':{const best=L.filter(p=>p.disc>0).sort((a,b)=>b.disc-a.disc)[0];if(cur.disc>0)return {h:'Re-anchor on the savings',t:`“This plan already takes ${money(c.bal-cur.total)} off.${best&&best!==cur?` The most we can take off is ${money(c.bal-best.total)}, with ${lc(best.line)}.`:''}”`,c:'Within policy'};
+      if(best){S.rungs[c.id]=L.indexOf(best);return {h:'Trade a little more per month for a discount',t:`“If you can do ${lc(best.line)}, you’d save ${money(c.bal-best.total)}. Would that work?”`,c:'Within policy'}}
+      return {h:'Hold the line',t:'“This is the lowest payment we can offer. I can send a request to a supervisor.”',c:'Within policy'}}
+    default:return {h:'Ask about timing, not willingness',t:'“When’s your next payday? Let’s line the first payment up with it.”',c:'Neutral'};
+  }
+}
+function ask(text){const c=S.ctx==='general'?null:cl(S.ctx),key=S.ctx;const [k,v]=parse(text);const agentQ=['time','freq','offer','floor','open'].includes(k);
+  (S.chats[key]=S.chats[key]||[]).push({who:agentQ?'me':'them',t:text},reply(c,k,v));}
+
+
+/* ---------- mascot: Sal ---------- */
+function mood(){const a=CLIENTS.filter(groups.action[1]).length/CLIENTS.length;return a<=.10?'happy':a<=.25?'okay':'worried'}
+function mascot(m,size=96,wave=false){
+  const eyes=m==='happy'?'<path class="eye" d="M40 58 q7 -8 14 0" stroke="#0A2540" stroke-width="4.5" fill="none" stroke-linecap="round"/><path class="eye" d="M66 58 q7 -8 14 0" stroke="#0A2540" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+    :'<ellipse class="eye" cx="47" cy="57" rx="5.5" ry="6.5" fill="#0A2540"/><ellipse class="eye" cx="73" cy="57" rx="5.5" ry="6.5" fill="#0A2540"/><circle cx="49" cy="55" r="1.8" fill="#fff"/><circle cx="75" cy="55" r="1.8" fill="#fff"/>';
+  const brows=m==='worried'?'<path d="M39 46 l13 4" stroke="#0A2540" stroke-width="3.5" stroke-linecap="round"/><path d="M81 46 l-13 4" stroke="#0A2540" stroke-width="3.5" stroke-linecap="round"/>':m==='okay'?'<path d="M40 46 h12" stroke="#0A2540" stroke-width="3" stroke-linecap="round" opacity=".6"/><path d="M68 46 h12" stroke="#0A2540" stroke-width="3" stroke-linecap="round" opacity=".6"/>':'';
+  const mouth=m==='happy'?'<path d="M48 70 q12 14 24 0 z" fill="#0A2540"/><path d="M53 75 q7 5 14 0" fill="#FF7A59"/>':m==='okay'?'<path d="M50 73 q10 5 20 0" stroke="#0A2540" stroke-width="4" fill="none" stroke-linecap="round"/>':'<path d="M49 77 q11 -9 22 0" stroke="#0A2540" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  const extra=m==='worried'?'<path class="drop" d="M92 40 q5 8 0 11 q-5 -3 0 -11z" fill="#8FE3FF"/>':'';
+  const arm=wave?'<g class="wave"><path d="M30 74 q-14 -10 -10 -24" stroke="url(#sg)" stroke-width="9" fill="none" stroke-linecap="round"/></g>':'';
+  return `<svg class="sal" width="${size}" height="${size}" viewBox="0 0 120 120" role="img" aria-label="Sal the Salida mascot looking ${m}"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7B6CFF"/><stop offset="1" stop-color="#00C2FF"/></linearGradient></defs>
+    <ellipse cx="60" cy="110" rx="30" ry="5" fill="#0A2540" opacity=".18"/>
+    <g class="bodyg">${arm}<path d="M60 14 v10" stroke="#FF7A59" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="12" r="6" fill="#FF7A59"/>
+    <path d="M24 60 C24 34 40 22 60 22 C80 22 96 34 96 60 L96 82 C96 96 86 104 72 104 L48 104 C34 104 24 96 24 82 Z" fill="url(#sg)"/>
+    <path d="M36 44 C40 33 50 28 60 28" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".35" fill="none"/>
+    <ellipse cx="60" cy="62" rx="27" ry="24" fill="#fff" opacity=".92"/>
+    ${brows}${eyes}${mouth}<circle cx="38" cy="70" r="4.5" fill="#FF7A59" opacity=".45"/><circle cx="82" cy="70" r="4.5" fill="#FF7A59" opacity=".45"/>${extra}</g></svg>`;
+}
+function salSays(){const m=mood(),act=CLIENTS.filter(groups.action[1]),order=['request','missed','choosing','dispute'],top=[...act].sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status))[0];
+  const what={request:'approving or countering {n}’s request',missed:'calling {n} about the missed payment',choosing:'calling {n} while the offer is fresh',dispute:'mailing {n}’s verification'};
+  const nxt=top?` Start by ${what[top.status].replace('{n}',top.first)}.`:'';
+  return m==='happy'?`Board looks healthy. ${act.length?act.length+' to handle today.':'Nothing waiting on you.'}${nxt}`:m==='okay'?`A few consumers need you today.${nxt}`:`${act.length} consumers need you today, that’s a lot.${nxt}`}
+const AVC=['#635BFF','#00A3E0','#FF7A59','#0E9F6E','#B86E00','#8B5CF6'];
+const ini=c=>`<span class="ini" style="background:${AVC[(+c.id.slice(1))%AVC.length]}">${c.name.split(' ').map(x=>x[0]).join('')}</span>`;
+/* ---------- motion ---------- */
+function animate(){
+  const key=S.signed?S.view+(S.sel||'')+(S.dtab||''):'signin';if(key===S._ak)return;S._ak=key;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const els=[...document.querySelectorAll('.kpi,.panel,.ctable tbody tr,.pc,.tl li,.sform form>*')];
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});
+  els.forEach((el,i)=>{el.classList.add('rv');el.style.setProperty('--d',Math.min(i,12)*.045+'s');io.observe(el)});
+  setTimeout(()=>els.forEach(el=>el.classList.add('in')),2500);
+  document.querySelectorAll('.kpi .v').forEach(el=>{const t=el.firstChild;if(!t||t.nodeType!==3)return;const m=t.textContent.match(/^(\$?)([\d,]+)(.*)$/s);if(!m)return;const n=+m[2].replace(/,/g,''),t0=performance.now();
+    const f=now=>{const k=Math.min(1,(now-t0)/900),v=Math.round(n*(1-Math.pow(1-k,3)));t.textContent=m[1]+v.toLocaleString('en-US')+m[3];if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
+}
+addEventListener('scroll',()=>{const t=document.querySelector('.top');if(t)t.classList.toggle('scrolled',scrollY>8)},{passive:true});
+
+/* ---------- views ---------- */
+function vSignin(){
+  return `<div class="signin"><div class="sbrand"><div><div class="brand-mark" style="width:44px;height:44px;border-radius:12px" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 18 18" fill="none"><path d="M3 14V4h7" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h7m0 0-3-3m3 3-3 3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div style="margin-top:18px">${mascot('happy',110,true)}</div><h1 style="margin-top:6px">Salida for Collectors</h1><div class="m">Fair deals that get paid</div><p>Your consumers pick a plan built for their budget in the Salida app. You see every account, every request and every payment in one place.</p></div>
+    <ul><li>Plans sized to each consumer’s budget</li><li>A negotiation assistant on every call</li><li>Compliance checks built into every suggestion</li></ul></div>
+  <div class="sform"><form id="signForm"><h2 style="font-size:24px">Sign in to your agency workspace</h2><p class="muted" style="margin:0">Keystone Recovery Partners</p>
+    <button type="button" class="sso" data-act="sso">Sign in with Google Workspace</button><button type="button" class="sso" data-act="sso">Sign in with Microsoft</button><button type="button" class="sso" data-act="sso">Sign in with company SSO</button>
+    <div class="or"><span>or</span></div>
+    <label class="field" for="em">Work email<input id="em" type="email" value="alex.rivera@keystonerecovery.example" autocomplete="username"></label>
+    <label class="field" for="pw">Password<input id="pw" type="password" value="demo-password" autocomplete="current-password"></label>
+    <button class="bbtn">Sign in</button><p class="fine" style="margin:0">Sample sign-in details are filled in for this demo.</p></form></div></div>`;
+}
+function topbar(){return `<div class="top"><div style="display:flex;align-items:center;gap:16px"><a href="#" data-act="home" style="display:flex;align-items:center;gap:10px;text-decoration:none"><div class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 14V4h7" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h7m0 0-3-3m3 3-3 3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="brand-name">Salida</span><span class="pill hide-s">Collector portal</span></a>
+  <nav><a href="#" class="${S.view==='home'?'on':''}" data-act="home">Clients</a></nav><button class="pill good hide-s" data-act="sync" style="border:0;cursor:pointer" title="Sync now">● Synced with ${SYS} · 2 min ago</button></div>
+  <div class="who"><span class="nm2" style="text-align:right"><b>Alex Rivera</b><br><span class="muted">Keystone Recovery Partners</span></span><button class="av" data-act="home" aria-label="My profile" style="border:0;cursor:pointer">AR</button><button class="btn" data-act="signout">Sign out</button></div></div>`}
+const groups={all:['All',()=>true],action:['Needs action',c=>['missed','request','choosing','dispute'].includes(c.status)],plan:['On a plan',c=>['ontrack','missed'].includes(c.status)],start:['Not started',c=>['invited','intake'].includes(c.status)],closed:['Paused or closed',c=>['paid','dispute','attorney'].includes(c.status)]};
+function progress(c){const p=c.plan;if(!p)return '<span class="muted">No plan</span>';
+  if(p.saved!=null)return `${esc(p.name)}<div class="mini"><i style="width:${p.saved/p.total*100}%"></i></div><span class="muted" style="font-size:12px">${money(p.saved)} of ${money(p.total)} saved</span>`;
+  return `${esc(p.name)}<div class="mini"><i style="width:${p.paid/p.n*100}%"></i></div><span class="muted" style="font-size:12px">${p.paid} of ${p.n} paid</span>`}
+function vHome(){
+  const rows=CLIENTS.filter(groups[S.filter][1]).filter(c=>!S.q||c.name.toLowerCase().includes(S.q.toLowerCase())||c.creditor.toLowerCase().includes(S.q.toLowerCase()));
+  const tot=CLIENTS.reduce((m,c)=>m+c.bal,0),onPlan=CLIENTS.filter(groups.plan[1]).length,act=CLIENTS.filter(groups.action[1]);
+  const rec=CLIENTS.flatMap(c=>payments(c).filter(r=>r[2]==='Received'));
+  const inM=(d,y,m)=>d.getFullYear()===y&&d.getMonth()===m;
+  const per=S.kper||'month',mtd=rec.filter(r=>inM(r[4],2026,11)),nov=rec.filter(r=>inM(r[4],2026,10)),ytd=rec.filter(r=>r[4].getFullYear()===2026);
+  const sum=a=>a.reduce((m,r)=>m+r[1],0),cur=per==='month'?mtd:ytd;
+  const signed=CLIENTS.filter(c=>c.status!=='invited').length,share=act.length/CLIENTS.length,tone=share<=.10?['good','Low']:share<=.25?['warn','Moderate']:['bad','High'];
+  return `<div class="wrapc"><div class="mainGrid"><div>
+    <div class="panel hero2"><div class="agent"><div class="av lg">AR</div><div style="flex:1;min-width:200px"><h1 style="font-size:26px">Good morning, Alex</h1><div class="muted">Collections specialist · Keystone Recovery Partners · ${CLIENTS.length} consumers assigned</div></div>
+      <div class="mas"><div class="bubble"><b>Sal</b>${esc(salSays())}</div>${mascot(mood(),92)}</div></div></div>
+    <div class="kpis"><div class="kpi"><div class="lbl">Total balance in Salida</div><div class="v">${money(tot)}</div><div class="d">Across the ${CLIENTS.length} consumers on Salida, not your full portfolio</div></div>
+      <div class="kpi"><div class="lbl">On a plan</div><div class="v">${onPlan} <span class="muted" style="font-size:15px">of ${CLIENTS.length}</span></div><div class="d">${pct(onPlan/CLIENTS.length)} of consumers on Salida · ${pct(onPlan/signed)} of those who signed up</div></div>
+      <div class="kpi"><div class="rowsb"><div class="lbl">Collected in ${per==='month'?'December':'2026'}</div><div class="seg sm2"><button class="${per==='month'?'on':''}" data-act="kper" data-arg="month">Month</button><button class="${per==='year'?'on':''}" data-act="kper" data-arg="year">Year</button></div></div><div class="v">${money(sum(cur))}</div><div class="d">${per==='month'?`Dec 1–2 so far, ${mtd.length} payments · November total ${money(sum(nov))}`:`Jan 1–Dec 2, ${ytd.length} payments through Salida`}</div></div>
+      <div class="kpi ${tone[0]}k"><div class="rowsb"><div class="lbl">Needs action</div><span class="pill ${tone[0]}">${tone[1]}</span></div><div class="v">${act.length} <span class="muted" style="font-size:15px">of ${CLIENTS.length}</span></div><div class="shbar"><i style="width:${share*100}%"></i></div><div class="d">${pct(share)} of consumers · under 10% is low, over 25% is high</div></div></div>
+    <div class="panel"><div class="panel-hd"><h2>My clients</h2><input class="search" id="q" placeholder="Search name or creditor" value="${esc(S.q)}" aria-label="Search clients"></div>
+      <div class="chips" style="margin-bottom:10px">${Object.entries(groups).map(([k,g])=>`<button class="chip ${S.filter===k?'on':''}" data-act="filter" data-arg="${k}">${g[0]} <span class="faint">${CLIENTS.filter(g[1]).length}</span></button>`).join('')}</div>
+      <div class="tablewrap"><table class="ctable"><thead><tr><th>Consumer</th><th class="r">Balance</th><th>Status</th><th class="hide-s">Plan</th><th class="hide-s">Next step</th><th class="hide-s">Last activity</th></tr></thead><tbody>
+      ${rows.map(c=>`<tr data-act="open" data-arg="${c.id}" tabindex="0"><td><div class="nm">${ini(c)}<div><b>${esc(c.name)}</b><span>${esc(c.creditor)} ·· ${c.last4}</span></div></div></td><td class="r num">${money(c.bal)}</td><td><span class="pill ${ST[c.status][1]}">${ST[c.status][0]}</span></td><td class="hide-s">${progress(c)}</td><td class="hide-s">${ST[c.status][2]}</td><td class="hide-s muted" style="font-size:12.5px">${esc(c.last)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No clients match.</td></tr>'}
+      </tbody></table></div></div></div>
+  <div class="grid">
+    <div class="panel"><h2 style="margin-bottom:6px">Today</h2>${act.map(c=>`<div class="task" data-act="open" data-arg="${c.id}"><i class="${ST[c.status][1]}"></i><div><b>${esc(c.name)}</b> · ${ST[c.status][0].toLowerCase()}<div class="muted" style="font-size:12px">${ST[c.status][2]}</div></div></div>`).join('')}</div>
+  </div></div></div>`;
+}
+function policyCtl(){const P=S.policy;return `<div class="policy">
+  <label for="pDisc">Max discount <output>${pct(P.maxDisc)}</output><input id="pDisc" type="range" min=".1" max=".6" step=".05" value="${P.maxDisc}" data-pol="maxDisc"></label>
+  <label for="pTerm">Max term <output>${P.maxTerm} months</output><input id="pTerm" type="range" min="6" max="36" step="6" value="${P.maxTerm}" data-pol="maxTerm"></label>
+  <label for="pMin">Min monthly payment <output>${money(P.minPay)}</output><input id="pMin" type="range" min="25" max="200" step="25" value="${P.minPay}" data-pol="minPay"></label>
+  <label for="pHold">Offer held for <output>${P.hold} days</output><input id="pHold" type="range" min="3" max="30" step="1" value="${P.hold}" data-pol="hold"></label></div>`}
+/* ---------- record data synced from the collection system ---------- */
+const SYS='Latitude';
+const CH={call:['Call','info'],email:['Email',''],text:['Text','acc'],chat:['App chat','good'],letter:['Letter',''],app:['App','good'],pay:['Payment','good']};
+const CONTACTS={
+  k3:[['Nov 29','app','in','Logged $430 saved toward $1,290','Salida'],['Nov 15','app','in','Logged $215 saved','Salida'],['Nov 14','text','out','Savings reminder after payday','Salida'],['Oct 30','app','in','Chose save, then pay once (40% off)','Salida'],['Oct 20','call','out','Spoke 4 min; sent app link','Latitude'],['Sep 12','letter','out','Validation notice mailed','Latitude']],
+  k11:[['Dec 1','pay','in','Payment 5 of 12 received, $125','Latitude'],['Nov 30','text','out','Reminder the day before payment','Salida'],['Nov 1','pay','in','Payment 4 of 12 received','Latitude'],['Aug 10','app','in','Chose full balance, lowest payment','Salida'],['Jul 28','letter','out','Validation notice mailed','Latitude']],
+  k1:[['Dec 1','app','in','Viewed 4 plans; hasn’t chosen yet','Salida'],['Dec 1','chat','in','Asked if the first payment can be after payday','Salida'],['Dec 1','app','in','Finished the 5 questions','Salida'],['Dec 1','app','in','Signed up with Google','Salida'],['Nov 30','text','out','App invite with secure link','Salida'],['Nov 24','call','out','No answer; no voicemail left','Latitude'],['Nov 12','email','out','Account summary and contact options','Latitude'],['Oct 7','letter','out','Validation notice mailed','Latitude']],
+  k5:[['Dec 1','app','in','Sent a request for $150 a month','Salida'],['Dec 1','chat','in','Said medical bills make the plans too high','Salida'],['Nov 27','app','in','Signed up with Apple','Salida'],['Nov 26','text','out','App invite with secure link','Salida'],['Nov 20','call','out','Spoke 6 min; asked for lower payments; sent to app','Latitude'],['Nov 14','call','out','No answer','Latitude'],['Oct 7','letter','out','Validation notice mailed','Latitude']],
+  k6:[['Dec 1','pay','in','Payment of $414 not received','Latitude'],['Dec 1','text','out','Reminder the day before payment','Salida'],['Nov 1','pay','in','Payment of $414 received','Latitude'],['Oct 1','pay','in','Down payment of $1,500 received','Latitude'],['Sep 30','app','in','Chose $1,500 down, then 6 payments','Salida'],['Sep 28','email','out','App invite with secure link','Salida'],['Sep 10','letter','out','Validation notice mailed','Latitude']],
+  k2:[['Dec 1','pay','in','Payment 4 of 12 received, $667','Latitude'],['Nov 30','text','out','Reminder the day before payment','Salida'],['Nov 1','pay','in','Payment 3 of 12 received','Latitude'],['Oct 1','pay','in','Payment 2 of 12 received','Latitude'],['Sep 1','pay','in','Payment 1 of 12 received','Latitude'],['Aug 28','app','in','Chose the 12-month settlement','Salida'],['Aug 20','call','out','Spoke 9 min; sent app link','Latitude'],['Aug 2','letter','out','Validation notice mailed','Latitude']],
+};
+function contactsFor(c){
+  if(CONTACTS[c.id])return CONTACTS[c.id];
+  const base={invited:[[c.last.split('· ')[1],'text','out','App invite with secure link','Salida'],['Nov 18','call','out','No answer','Latitude'],['Oct 7','letter','out','Validation notice mailed','Latitude']],
+    intake:[['Nov 30','app','in','Answered 2 of 5 questions','Salida'],['Nov 30','app','in','Signed up with email','Salida'],['Nov 29','text','out','App invite with secure link','Salida'],['Oct 7','letter','out','Validation notice mailed','Latitude']],
+    dispute:[['Nov 27','letter','out','Dispute acknowledged; requesting records from Harbor Bank','Latitude'],['Nov 26','app','in','Disputed the debt in the app','Salida'],['Nov 25','app','in','Signed up with Google','Salida'],['Oct 7','letter','out','Validation notice mailed','Latitude']],
+    attorney:[['Nov 22','email','in','Attorney letter of representation received','Latitude'],['Nov 21','app','in','Said he has a lawyer','Salida'],['Nov 20','app','in','Signed up with phone number','Salida'],['Oct 7','letter','out','Validation notice mailed','Latitude']],
+    paid:[['Nov 21','letter','out','Settlement letter mailed','Latitude'],['Nov 20','pay','in','Paid $745 once','Latitude'],['Nov 18','app','in','Chose pay once','Salida'],['Nov 10','text','out','App invite with secure link','Salida']],
+    ontrack:[[c.last.split('· ')[1],'pay','in',c.last.split(' · ')[0]+' received','Latitude'],['','text','out','Reminder the day before payment','Salida'],['','app','in','Chose '+(c.plan?c.plan.name.toLowerCase():'a plan'),'Salida'],['','letter','out','Validation notice mailed','Latitude']]};
+  return (base[c.status]||[]).map(x=>x[0]?x:[c.tl[c.tl.length-1][0],...x.slice(1)]);
+}
+const PREFS={k1:{pref:'Text or app',calls:1,times:'Not before 10 a.m.',sms:true,email:true},k5:{pref:'App chat',calls:2,times:'Evenings only',sms:true,email:true},k6:{pref:'Phone',calls:0,times:'Any time 8 a.m.–9 p.m.',sms:true,email:false},k2:{pref:'Email',calls:0,times:'Any time 8 a.m.–9 p.m.',sms:false,email:true},k10:{pref:'Attorney only',calls:0,times:'Do not call',sms:false,email:false},k9:{pref:'Mail only during dispute',calls:0,times:'Paused',sms:false,email:false}};
+const prefs=c=>PREFS[c.id]||{pref:'Text',calls:1,times:'Any time 8 a.m.–9 p.m.',sms:true,email:true};
+function payments(c){const p=c.plan;if(!p)return [];const rows=[];
+  if(p.saved!=null)return [[fd(p.start),p.total,'Scheduled','One payment after saving',p.start]];
+  let i=0;const n=p.n;for(let k=0;k<n;k++){const d=addM(p.start,k),amt=p.down&&k===0?p.down:p.per;
+    const st=k<p.paid?'Received':k===p.paid&&p.missed?'Missed':'Scheduled';rows.push([fd(d),amt,st,k<p.paid?'Debit card, in app':st==='Missed'?'Not received':'',d]);}
+  return rows}
+function docs(c){const d=[['Validation notice','Mailed','Oct 7','Latitude']];
+  if(c.plan)d.push(['Payment agreement','Signed in app',c.status==='paid'?'Nov 18':c.tl[c.tl.length-1][0],'Salida']);
+  if(c.status==='paid')d.push(['Settlement letter','Mailed','Nov 21','Latitude']);
+  if(c.status==='dispute')d.push(['Dispute notice','Received in app','Nov 26','Salida'],['Verification of debt','Waiting on Harbor Bank records','','Latitude']);
+  if(c.status==='attorney')d.push(['Letter of representation','Received','Nov 22','Latitude']);
+  return d}
+const MSGS={k1:[['consumer','Can the first payment be after my payday? I get paid every other Friday.','Dec 1, 6:41 PM'],['bot','Yes. Every plan starts the day after your payday. Your next one is Fri, Dec 4, so the first payment would be Sat, Dec 5.','Dec 1, 6:41 PM']],
+  k5:[['consumer','I have a lot of medical bills right now. None of these plans work for me.','Dec 1, 8:12 PM'],['bot','Thanks for telling us. You can send a request for a lower payment, and a specialist will reply within one business day.','Dec 1, 8:12 PM']]};
+
+function vDetail(){
+  const c=cl(S.sel),E=engine(c),st=ST[c.status],tab=S.dtab||'overview',it=c.it,pr=prefs(c);
+  const facts=[['Balance',money(c.bal)],['Days past due',c.dpd],['Credit score',c.score],['State',c.state],['Original creditor',c.creditor],['Account',`·· ${c.last4}`],['Phone',c.phone],['App status',c.status==='invited'?'Not signed up':'Signed up']];
+  const answers=it?`<div class="panel"><h2 style="margin-bottom:10px">What ${c.first} told us</h2><div class="facts">${[['Take-home',money(it.inc)+'/mo'],['Essentials',money(it.ess)+'/mo'],['Free cash',money(E.free)+'/mo'],['Affordable',money(E.cap)+'/mo'],['Paid',LBL.freq[it.freq]],['Lump sum',LBL.lump[it.lump]],['Hardship',LBL.change[it.change]],['Lowest lump sum',money(E.floor)]].map(f=>`<div><div class="l">${f[0]}</div><div class="v">${f[1]}</div></div>`).join('')}</div>
+    <p class="note">Affordable payment is ${E.hard?'40%':'50%'} of free cash${E.hard?', lowered for the hardship answer':''}. Plans above 130% of it are hidden from the consumer.</p></div>`
+    :`<div class="panel"><h2>What ${c.first} told us</h2><p class="muted" style="margin:6px 0 0">${c.status==='intake'?`Answered ${c.q} of 5 questions so far.`:c.status==='invited'?'Hasn’t signed up yet.':'Answers aren’t available while this account is paused.'}</p></div>`;
+  const plans=E&&c.status!=='paid'?`<div class="panel"><div class="panel-hd"><h2>Plans ${c.first} ${c.plan?'can switch to':'sees'}</h2><span class="muted" style="font-size:12.5px">${E.ladder.length?'Ranked by expected recovery':`None fit ${c.first}’s budget, so the app offered a request form`}</span></div><div class="pcards">${E.plans.map(p=>`<div class="pc ${p.rec?'rec':''} ${p.fit==='over'?'over':''}"><div style="display:flex;gap:6px;flex-wrap:wrap"><b>${esc(p.name)}</b>${p.rec?'<span class="pill acc">Recommended</span>':''}<span class="pill ${p.fit==='fits'?'good':p.fit==='stretch'?'warn':'bad'}">${p.fit==='fits'?'Fits budget':p.fit==='stretch'?'Stretch':'Hidden'}</span></div><div class="muted" style="font-size:12.5px">${esc(p.line)}</div>
+    <dl class="kv2"><dt>Collects</dt><dd>${money(p.total)}</dd><dt>Discount</dt><dd>${p.disc?pct(p.disc):'None'}</dd><dt>Likely to accept</dt><dd>${pct(p.pa)}</dd><dt>Likely to finish</dt><dd>${pct(p.pk)}</dd></dl><div class="evbar"><i style="width:${p.exp/c.bal*100}%"></i></div><span style="font-size:12.5px"><b class="num">${money(p.exp)}</b> expected</span></div>`).join('')}</div></div>`:'';
+  const p=c.plan;
+  const planBox=p?`<div class="panel"><div class="panel-hd"><h2>Current plan</h2><span class="pill ${st[1]}">${st[0]}</span></div><p style="margin:0"><b>${esc(p.name)}</b> · ${money(p.total)} total${p.total<c.bal?` (${pct(1-p.total/c.bal)} off)`:''}</p>
+    ${p.saved!=null?`<p class="muted" style="margin:4px 0 8px">${money(p.saved)} saved of ${money(p.total)} · pays once by ${fd(p.start)}</p><div class="mini" style="width:100%"><i style="width:${p.saved/p.total*100}%"></i></div>`
+    :`<div class="dots" style="margin-top:10px">${Array.from({length:p.n},(_,i)=>`<i class="dt ${i<p.paid?'paid':i===p.paid&&p.missed?'miss':i===p.paid?'next':''}" title="Payment ${i+1}"></i>`).join('')}</div><p class="muted" style="margin:8px 0 0;font-size:12.5px">${p.paid} of ${p.n} payments made${p.missed?' · 1 missed':''} · <a href="#" data-act="dtab" data-arg="payments">Payment history</a></p>`}</div>`:'';
+  const req=c.req&&c.status==='request'?(()=>{const P=S.policy,r=c.req,m=Math.min(P.maxTerm,Math.ceil(c.bal/r.ask)),tot=r.ask*m,d=1-tot/c.bal,ok=d<=P.maxDisc+1e-9&&r.ask>=P.minPay,cPer=Math.ceil(E.floor/P.maxTerm);
+    return `<div class="panel" style="border-color:var(--warn)"><div class="panel-hd"><h2>Request: ${money(r.ask)} a month</h2><span class="pill warn">Needs a decision</span></div><p style="margin:0">“${esc(r.reason)}.” Start: ${esc(r.when.toLowerCase())}.</p>
+      <div class="facts" style="margin-top:10px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><div class="l">Their ask, ${m} mo</div><div class="v">${money(tot)}</div></div><div><div class="l">Implied discount</div><div class="v">${pct(d)}</div></div><div><div class="l">Max discount</div><div class="v">${pct(P.maxDisc)}</div></div></div>
+      <div class="say" style="margin-top:10px;max-width:none"><b>${ok?'Within limits: approve as asked':'Suggested counter at the lowest acceptable total'}</b>${ok?`${m} payments of ${money(r.ask)}`:`${P.maxTerm} payments of ${money(cPer)}`}, ${money(ok?tot:cPer*P.maxTerm)} total.</div>
+      <div class="btns" style="margin-top:10px"><button class="btn primary" data-act="sendCounter">${ok?'Approve':'Send counter'}</button><button class="btn" data-act="toast" data-arg="Sent to a supervisor for review.">Ask a supervisor</button></div></div>`})():'';
+  const stop=c.status==='dispute'?`<div class="banner warn" style="margin-bottom:14px"><b>Collection paused.</b> ${c.first} disputed this debt. Mail verification of the debt before any further collection. FDCPA §809(b).</div>`:c.status==='attorney'?`<div class="banner warn" style="margin-bottom:14px"><b>Contact the attorney only.</b> ${c.first} is represented. Don’t call or message him directly. FDCPA §805(a)(2).</div>`:'';
+  const all=[...(S.extra[c.id]||[]),...contactsFor(c)],flt=S.chf||'all',shownC=all.filter(x=>flt==='all'||x[1]===flt);
+  const counts=Object.keys(CH).filter(k=>all.some(x=>x[1]===k));
+  const timeline=`<div class="panel"><div class="panel-hd"><h2>Contact history</h2><span class="muted" style="font-size:12.5px">Every channel, synced with ${SYS}</span></div>
+    <div class="chips" style="margin-bottom:8px"><button class="chip ${flt==='all'?'on':''}" data-act="chf" data-arg="all">All ${all.length}</button>${counts.map(k=>`<button class="chip ${flt===k?'on':''}" data-act="chf" data-arg="${k}">${CH[k][0]} ${all.filter(x=>x[1]===k).length}</button>`).join('')}</div>
+    <ul class="tl ch">${shownC.map(x=>`<li><span class="t">${esc(x[0])}</span><span><span class="pill ${CH[x[1]][1]}">${CH[x[1]][0]}</span> <span class="muted" style="font-size:12px">${x[2]==='in'?'from '+esc(c.first):'to '+esc(c.first)}</span><br>${esc(x[3])}</span><span class="src2">${esc(x[4])}</span></li>`).join('')}</ul>
+    <form class="compose" id="logForm" style="margin-top:10px"><select id="logCh" aria-label="Channel"><option value="call">Call</option><option value="email">Email</option><option value="text">Text</option><option value="letter">Letter</option></select><input id="logIn" placeholder="Log a contact, e.g. Spoke 5 min, sent app link" aria-label="Contact note"><button class="btn">Log</button></form></div>`;
+  const prefBox=`<div class="panel"><h2 style="margin-bottom:8px">Contact preferences</h2><div class="facts" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="l">Preferred channel</div><div class="v">${esc(pr.pref)}</div></div><div><div class="l">Call times</div><div class="v">${esc(pr.times)}</div></div><div><div class="l">Text consent</div><div class="v">${pr.sms?'Yes':'No'}</div></div><div><div class="l">Email consent</div><div class="v">${pr.email?'Yes':'No'}</div></div></div>
+    <div style="margin-top:10px"><div class="rowsb" style="font-size:13px"><span>Calls in the last 7 days</span><b class="num">${pr.calls} of 7</b></div><div class="mini" style="width:100%"><i style="width:${pr.calls/7*100}%;background:var(--${pr.calls>=6?'bad':pr.calls>=4?'warn':'good'})"></i></div><p class="fine" style="margin:4px 0 0">Reg F limit: 7 calls in 7 days about one debt.</p></div></div>`;
+  const msgs=[...(MSGS[c.id]||[]),...(S.msgs[c.id]||[])],canMsg=!['attorney','dispute','invited'].includes(c.status);
+  const chat=`<div class="panel"><div class="panel-hd"><h2>App chat with ${c.first}</h2><span class="pill good">In-app channel</span></div>
+    <div class="cthread">${msgs.length?msgs.map(m=>`<div class="${m[0]==='consumer'?'them':'say'}" ${m[0]==='bot'?'style="background:var(--surface-2)"':''}><small style="display:block;font-size:11px;color:var(--faint)">${m[0]==='consumer'?esc(c.first):m[0]==='bot'?'Salida auto-reply':'You'} · ${esc(m[2])}</small>${esc(m[1])}</div>`).join(''):`<p class="muted" style="margin:0">${canMsg?'No messages yet.':'Messaging is off for this account.'}</p>`}</div>
+    ${canMsg?`<form class="compose" id="msgForm" style="margin-top:10px"><input id="msgIn" placeholder="Message ${esc(c.first)} in the app" aria-label="Message"><button class="btn primary">Send</button></form><div class="btns" style="margin-top:8px"><button class="btn" data-act="draft">Draft reply with assistant</button></div><p class="fine" style="margin:4px 0 0">The debt-collector disclosure is added to every message. Conversations are logged to ${SYS}.</p>`:''}</div>`;
+  const pays=payments(c);
+  const payBox=`<div class="panel"><div class="panel-hd"><h2>Payment history</h2><span class="muted" style="font-size:12.5px">Posted to ${SYS}</span></div>${pays.length?`<div class="tablewrap"><table><thead><tr><th>Date</th><th class="r">Amount</th><th>Status</th><th>Method</th></tr></thead><tbody>${pays.map(r=>`<tr><td>${r[0]}</td><td class="r num">${money(r[1])}</td><td><span class="pill ${r[2]==='Received'?'good':r[2]==='Missed'?'bad':''}">${r[2]}</span></td><td class="muted">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">${money(pays.filter(r=>r[2]==='Received').reduce((m,r)=>m+r[1],0))} received of ${money(pays.reduce((m,r)=>m+r[1],0))} scheduled.</p>`:'<p class="muted" style="margin:0">No payments yet.</p>'}</div>`;
+  const docBox=`<div class="panel"><h2 style="margin-bottom:8px">Documents</h2><div class="tablewrap"><table><thead><tr><th>Document</th><th>Status</th><th>Date</th><th>Source</th></tr></thead><tbody>${docs(c).map(d=>`<tr><td><b>${d[0]}</b></td><td>${esc(d[1])}</td><td>${d[2]||'—'}</td><td class="muted">${d[3]}</td></tr>`).join('')}</tbody></table></div></div>`;
+  const tabs=[['overview','Overview'],['contact','Contact history'],['payments','Payments'],['docs','Documents']];
+  const body=tab==='contact'?`<div class="detail"><div class="grid">${timeline}</div><div class="grid">${chat}${prefBox}</div></div>`
+    :tab==='payments'?`<div class="detail"><div class="grid">${payBox}</div><div class="grid">${planBox||'<div class="panel"><h2>No plan yet</h2></div>'}</div></div>`
+    :tab==='docs'?`<div class="grid">${docBox}</div>`
+    :`<div class="detail"><div class="grid"><div class="panel"><h2 style="margin-bottom:10px">Account</h2><div class="facts">${facts.map(f=>`<div><div class="l">${f[0]}</div><div class="v">${esc(f[1])}</div></div>`).join('')}</div></div>${answers}${planBox}${plans}</div>
+      <div class="grid">${req}<div class="panel"><h2>Next step</h2><p style="margin:6px 0 0">${st[2]}.</p></div>
+      <div class="panel"><div class="panel-hd"><h2>Recent contact</h2><a href="#" data-act="dtab" data-arg="contact" style="font-size:13px">See all</a></div><ul class="tl ch">${all.slice(0,4).map(x=>`<li><span class="t">${esc(x[0])}</span><span><span class="pill ${CH[x[1]][1]}">${CH[x[1]][0]}</span> ${esc(x[3])}</span><span></span></li>`).join('')}</ul></div>
+      <div class="panel"><h2 style="margin-bottom:8px">Notes</h2>${c.notes.map(n=>`<p style="margin:0 0 6px;font-size:13px">${esc(n)}</p>`).join('')}<form class="compose" id="noteForm"><input id="noteIn" placeholder="Add a note" aria-label="Add a note"><button class="btn">Save</button></form></div></div></div>`;
+  return `<div class="wrapc"><a href="#" class="back" data-act="home">‹ All clients</a>
+    <div class="rowsb" style="margin:10px 0 12px"><div class="agent"><div class="av lg c">${c.name.split(' ').map(x=>x[0]).join('')}</div><div><h1 style="font-size:26px">${esc(c.name)}</h1><div class="muted">${esc(c.creditor)} ·· ${c.last4} · ${money(c.bal)} · <span class="pill ${st[1]}">${st[0]}</span></div><div class="fine" style="margin-top:3px">Account record in ${SYS} · #KRP-${c.last4}${c.id.slice(1).padStart(2,'0')} · synced 2 min ago</div></div></div>
+      <div class="btns"><button class="btn primary" data-act="assistFor" data-arg="${c.id}" ${['attorney','dispute'].includes(c.status)?'disabled':''}>Negotiate with assistant</button><button class="btn" data-act="toast" data-arg="Reminder sent to ${esc(c.first)} by text.">Send reminder</button></div></div>
+    ${stop}<div class="seg" style="margin-bottom:14px">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="dtab" data-arg="${k}">${l}</button>`).join('')}</div>${body}</div>`;
+}
+
+function vAssist(){
+  const key=S.ctx,c=key==='general'?null:cl(key),E=c?engine(c):null,chat=S.chats[key]||[];
+  const opts=CLIENTS.filter(x=>!['attorney','dispute','paid'].includes(x.status));
+  const fl=c&&E?`<div class="pin"><span>${esc(c.first)} · floor ${money(E.floor)} lump, ${money(S.policy.minPay)}+/mo</span><b>${E.rec?'Lead: '+esc(E.rec.name):''}</b></div>`:'';
+  const intro=`<div class="say"><b>Negotiation assistant</b>${c?`I’m set up for ${esc(c.first)} (${money(c.bal)}, ${esc(ST[c.status][0].toLowerCase())}). Type what they say during the call, or ask me anything: what to offer, your floor, calling hours.`:'Ask me anything about negotiating or compliance, or pick a consumer to get a tailored talk track.'}</div>`;
+  return `<div class="asst" role="dialog" aria-label="Negotiation assistant"><header><div class="rowsb"><span style="display:flex;align-items:center;gap:8px">${mascot('happy',34)}<b>Negotiation assistant</b></span><button class="x" data-act="assist" aria-label="Close">✕</button></div>
+    <select id="ctx" aria-label="Consumer">${`<option value="general" ${key==='general'?'selected':''}>General question</option>`}${opts.map(x=>`<option value="${x.id}" ${x.id===key?'selected':''}>${esc(x.name)} · ${money(x.bal)}</option>`).join('')}</select></header>${fl}
+    <div class="abody" id="abody">${intro}${chat.map(m=>m.who==='them'?`<div class="them"><small>Consumer said</small>${esc(m.t)}</div>`:m.who==='me'?`<div class="them" style="background:var(--info-soft)"><small>You asked</small>${esc(m.t)}</div>`:`<div class="say ${m.stop?'stop':''}"><b>${esc(m.h)}</b>${esc(m.t)}<br><span class="pill ${m.stop?'bad':'good'}">${esc(m.c)}</span></div>`).join('')}</div>
+    <div class="afoot"><div class="chips"><span class="grp">Ask</span>${['What should I offer?','What’s my floor?','How do I open the call?','What time can I call?','How often can I call?'].map(t=>`<button class="chip" data-act="q" data-arg="${esc(t)}">${t}</button>`).join('')}
+      <span class="grp">They said</span>${[['Can’t afford it','I can’t afford that much a month.'],['Wants less','Can you take less than that?'],['Needs to think','I need to think about it.'],['Hardship','I just got my hours cut.'],['Disputes it','I don’t think I owe this.'],['Has a lawyer','Talk to my lawyer.'],['Agrees','Okay, let’s do that.']].map(([l,t])=>`<button class="chip" data-act="q" data-arg="${esc(t)}">${l}</button>`).join('')}</div>
+      <form class="compose" id="asstForm"><input id="asstIn" placeholder="What they said, or your question" aria-label="Message the assistant"><button class="btn primary">Send</button></form></div></div>`;
+}
+function render(){
+  if(!S.signed){$('#app').innerHTML=vSignin();animate();return}
+  $('#app').innerHTML=topbar()+(S.view==='detail'?vDetail():vHome())+(S.asst?vAssist():'')+`<button class="fab" data-act="assist" aria-label="Negotiation assistant"><span class="face">${mascot(mood(),34)}</span><span>${S.asst?'Close assistant':'Negotiation assistant'}</span></button>`;
+  const b=$('#abody');if(b)b.scrollTop=b.scrollHeight;
+  animate();
+}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3000)}
+const ACT={
+  sso:()=>{S.signed=true;render();toast('Signed in as Alex Rivera.')},
+  signout:()=>{S.signed=false;S.asst=false;render()},
+  home:()=>{S.view='home';render();scrollTo(0,0)},
+  open:id=>{S.view='detail';S.sel=id;S.dtab='overview';S.chf='all';if(!['attorney','dispute','paid'].includes(cl(id).status))S.ctx=id;render();scrollTo(0,0)},
+  filter:f=>{S.filter=f;render()},
+  dtab:t=>{S.dtab=t;render()},kper:v=>{S.kper=v;render()},chf:f=>{S.chf=f;render()},
+  sync:()=>toast(`Synced with ${SYS}. 12 accounts up to date.`),
+  draft:()=>{const c=cl(S.sel),m=[...(MSGS[c.id]||[]),...(S.msgs[c.id]||[])].filter(x=>x[0]==='consumer').pop();const r=reply(c,...parse(m?m[1]:''));const q=(r.t.match(/“([^”]+)”/)||[])[1]||r.t;$('#msgIn').value=q;$('#msgIn').focus()},
+  assist:()=>{S.asst=!S.asst;render();if(S.asst)$('#asstIn')?.focus()},
+  assistFor:id=>{S.ctx=id;S.asst=true;render();$('#asstIn')?.focus()},
+  q:t=>{ask(t);render()},
+  sendCounter:()=>{const c=cl(S.sel);c.status='choosing';c.last='Counter sent · Dec 2';c.tl.unshift(['Dec 2','Counter sent to the app; waiting for '+c.first]);delete c.req;render();toast(`Sent. ${c.first} can accept it in the app.`)},
+  toast:m=>toast(m),
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;if(t.tagName==='A')e.preventDefault();ACT[t.dataset.act]?.(t.dataset.arg)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-act]'))e.target.click()});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){S.q=e.target.value;const pos=e.target.selectionStart;render();const i=$('#q');i.focus();i.setSelectionRange(pos,pos)}
+  if(e.target.matches('[data-pol]')){S.policy[e.target.dataset.pol]=+e.target.value;const id=e.target.id;render();$('#'+id)?.focus()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='ctx'){S.ctx=e.target.value;render()}});
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='signForm'){ACT.sso();return}
+  if(e.target.id==='asstForm'){const v=$('#asstIn').value.trim();if(v){ask(v);render();$('#asstIn').focus()}}
+  if(e.target.id==='logForm'){const v=$('#logIn').value.trim();if(v){(S.extra[S.sel]=S.extra[S.sel]||[]).unshift(['Dec 2',$('#logCh').value,'out',v,'Salida']);render();toast(`Logged and synced to ${SYS}.`)}}
+  if(e.target.id==='msgForm'){const v=$('#msgIn').value.trim();if(v){(S.msgs[S.sel]=S.msgs[S.sel]||[]).push(['agent',v,'Dec 2, just now']);(S.extra[S.sel]=S.extra[S.sel]||[]).unshift(['Dec 2','chat','out',v,'Salida']);render();toast('Sent in the app with the debt-collector disclosure.')}}
+  if(e.target.id==='noteForm'){const v=$('#noteIn').value.trim();if(v){cl(S.sel).notes.push(v);render();toast('Note saved.')}}
+});
+render();
+}
+</script>
+
+</body></html>
