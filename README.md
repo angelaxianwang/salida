@@ -6,10 +6,10 @@ Salida helps collection agencies reach fair, affordable payment plans with the p
 
 | | Who it's for | Open it |
 |---|---|---|
-| **Consumer app** | The person who owes the balance | **[Open the consumer app](https://YOUR-USERNAME.github.io/salida-prototypes/consumer/)** |
-| **Collector portal** | Collection agency agents | **[Open the collector portal](https://YOUR-USERNAME.github.io/salida-prototypes/collector/)** |
+| **Consumer app** | The person who owes the balance | **[Open the consumer app](https://angelaxianwang.github.io/salida/consumer/)** |
+| **Collector portal** | Collection agency agents | **[Open the collector portal](https://angelaxianwang.github.io/salida/collector/)** |
 
-Both apps run in the browser with nothing to install. A landing page that links to both is at **[YOUR-USERNAME.github.io/salida-prototypes](https://YOUR-USERNAME.github.io/salida-prototypes/)**.
+Both apps run in the browser with nothing to install. A landing page that links to both is at **[angelaxianwang.github.io/salida](https://angelaxianwang.github.io/salida/)**.
 
 ---
 

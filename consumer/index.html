@@ -1,0 +1,770 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Salida Consumer App</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one consumer's phone on the left, the collector's view of that same account on the right. */
+/* Layout: kept from the earlier prototype — dark rail (top bar on phones), phone mock in the middle, "behind the screen" rules panel beside it. */
+:root{
+  --bg:#F3F6F5; --surface:#FFFFFF; --surface-2:#EAF0EE; --line:#D6E0DC; --line-2:#C3D0CB;
+  --fg:#12201C; --muted:#56675F; --faint:#7C8C86;
+  --accent:#0B6B5A; --accent-fg:#FFFFFF; --accent-soft:#D9EEE8; --rail:#0E2621; --rail-fg:#CFE3DC; --rail-mute:#7FA197;
+  --good:#1F7A49; --good-soft:#DBF0E2; --warn:#9A6210; --warn-soft:#FAEACD; --bad:#B3362F; --bad-soft:#F7DCD9; --info:#3155A0; --info-soft:#DEE5F5;
+  --sun:#C2571A; --sun-soft:#FBE3D3;
+  --font-ui:"Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1412; --surface:#141D1A; --surface-2:#1A2521; --line:#26332E; --line-2:#334440;
+  --fg:#E2EBE7; --muted:#97A9A2; --faint:#6E817A;
+  --accent:#48BFA4; --accent-fg:#06201A; --accent-soft:#163A32; --rail:#0A100E; --rail-fg:#CFE3DC; --rail-mute:#6F8C83;
+  --good:#5BC489; --good-soft:#163323; --warn:#E3A94B; --warn-soft:#3A2B12; --bad:#EE7168; --bad-soft:#3D1C1A; --info:#86A2E6; --info-soft:#1C2742;
+  --sun:#F09A5E; --sun-soft:#3A2214;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1412; --surface:#141D1A; --surface-2:#1A2521; --line:#26332E; --line-2:#334440;
+  --fg:#E2EBE7; --muted:#97A9A2; --faint:#6E817A;
+  --accent:#48BFA4; --accent-fg:#06201A; --accent-soft:#163A32; --rail:#0A100E; --rail-fg:#CFE3DC; --rail-mute:#6F8C83;
+  --good:#5BC489; --good-soft:#163323; --warn:#E3A94B; --warn-soft:#3A2B12; --bad:#EE7168; --bad-soft:#3D1C1A; --info:#86A2E6; --info-soft:#1C2742;
+  --sun:#F09A5E; --sun-soft:#3A2214;
+  color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:14px;line-height:1.45;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:600;letter-spacing:-.01em}
+h1{font-size:22px} h2{font-size:16px} h3{font-size:14px}
+.lbl{font-size:12px;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+.side{background:var(--rail);color:var(--rail-fg);padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;flex:none}
+.brand-name{font-weight:700;font-size:17px;letter-spacing:-.02em;color:#fff}
+.brand-sub{font-size:11.5px;color:var(--rail-mute)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--rail-fg);text-decoration:none;font-weight:500;white-space:nowrap}
+.nav a:hover{background:rgba(255,255,255,.06)}
+.nav a.on{background:rgba(255,255,255,.1);color:#fff}
+.nav .k{width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.nav .st{margin-left:auto;font-size:11px;color:var(--rail-mute);font-weight:500}
+.rail-h{font-size:11.5px;color:var(--rail-mute);font-weight:600;padding:0 10px 4px}
+.side-foot{margin-top:auto;font-size:11.5px;color:var(--rail-mute);line-height:1.5}
+.side-foot b{color:var(--rail-fg);font-weight:600}
+.main{min-width:0;padding-block:22px 48px;padding-left:28px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+.topbar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.topbar .sub{color:var(--muted);margin-top:4px;max-width:72ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.grid{display:grid;gap:14px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;background:var(--surface-2);color:var(--muted)}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--info-soft);color:var(--info)} .pill.acc{background:var(--accent-soft);color:var(--accent)} .pill.sun{background:var(--sun-soft);color:var(--sun)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer}
+.chip.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.hit td{background:var(--accent-soft)}
+td.r,th.r{text-align:right;white-space:nowrap}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.checks li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;font-size:12.5px}
+.ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700}
+.ic.ok{background:var(--good-soft);color:var(--good)} .ic.wa{background:var(--warn-soft);color:var(--warn)} .ic.no{background:var(--bad-soft);color:var(--bad)}
+.checks b{font-weight:600;display:block}
+.checks span{color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.fix{border-left:3px solid var(--sun);background:var(--sun-soft);border-radius:0 8px 8px 0;padding:8px 11px;font-size:12.5px;margin-top:10px}
+.fix b{color:var(--sun)}
+.src{font-size:11.5px;color:var(--faint)}
+/* phone */
+.bwrap{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;align-items:start}
+.phone{background:var(--surface);border:1px solid var(--line-2);border-radius:30px;padding:9px;box-shadow:0 14px 40px rgba(10,40,34,.12);position:sticky;top:16px}
+.screen{border-radius:22px;overflow:hidden;background:var(--bg);font-size:14.5px;display:flex;flex-direction:column;height:min(780px,calc(100dvh - 60px));min-height:560px}
+.ph-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.ph-bar b{color:var(--fg);font-size:14.5px}
+.ph-body{padding:16px;display:flex;flex-direction:column;gap:13px;overflow-y:auto;flex:1}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line)}
+.tabs button{border:0;background:transparent;padding:9px 2px 11px;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs button i{width:22px;height:4px;border-radius:2px;background:transparent}
+.tabs button.on{color:var(--accent)} .tabs button.on i{background:var(--accent)}
+.tabs button[disabled]{opacity:.35;cursor:not-allowed}
+.hero{background:var(--accent);color:var(--accent-fg);border-radius:16px;padding:16px 18px}
+.hero .k{font-size:12.5px;opacity:.85}
+.hero .big{font-family:var(--font-num);font-size:30px;font-weight:600;letter-spacing:-.03em;margin:2px 0}
+.hero.sun{background:var(--sun);color:#fff}
+.hero.bad{background:var(--bad);color:#fff}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin-bottom:6px}
+.opt{border:1.5px solid var(--accent);border-radius:14px;padding:14px;background:var(--surface)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+details.other{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px}
+details.other summary{cursor:pointer;font-weight:600;font-size:13.5px}
+.q{font-size:20px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.ans{display:flex;flex-direction:column;gap:8px}
+.ans button{text-align:left;border:1.5px solid var(--line-2);background:var(--surface);border-radius:12px;padding:13px 14px;font-weight:600;cursor:pointer}
+.ans button:hover{border-color:var(--accent)}
+.steps{display:flex;gap:5px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--accent)}
+.bbtn{width:100%;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+.bbtn.sec{background:transparent;color:var(--accent);border:1.5px solid var(--line-2)}
+.bbtn[disabled]{opacity:.45;cursor:not-allowed}
+.banner{border-radius:12px;padding:11px 13px;font-size:13px}
+.banner.bad{background:var(--bad-soft);color:var(--bad)} .banner.good{background:var(--good-soft);color:var(--good)} .banner.info{background:var(--info-soft);color:var(--info)} .banner.warn{background:var(--warn-soft);color:var(--warn)}
+.prog{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden;margin:8px 0 4px;position:relative}
+.prog i{display:block;height:100%;background:var(--good);border-radius:5px}
+.prog.light{background:rgba(255,255,255,.25)} .prog.light i{background:#fff}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.drow:last-child{border-bottom:0}
+.drow .s{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.trio div{background:var(--surface-2);border-radius:10px;padding:9px 10px}
+.trio b{display:block;font-family:var(--font-num);font-size:17px;letter-spacing:-.02em}
+.trio span{font-size:11.5px;color:var(--muted)}
+.trio .walk{background:var(--bad-soft)} .trio .walk span,.trio .walk b{color:var(--bad)}
+.script{white-space:pre-wrap;font-size:13.5px;background:var(--surface-2);border-radius:10px;padding:11px 12px;line-height:1.5}
+.tick{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:start;font-size:13.5px;padding:7px 0;cursor:pointer}
+.tick input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line-2);border-radius:10px;padding:10px;background:var(--surface);font-size:16px;font-weight:400;color:var(--fg);width:100%}
+.cal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.cal i{aspect-ratio:1;border-radius:50%;background:var(--surface-2);border:2px solid var(--line-2)}
+.cal i.done{background:var(--good);border-color:var(--good)} .cal i.miss{background:transparent;border-style:dashed} .cal i.next{border-color:var(--accent)}
+.celebrate{background:var(--sun-soft);border:1.5px solid var(--sun);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.celebrate b{color:var(--sun);display:block;font-size:15px}
+.celebrate button{border:0;background:transparent;color:var(--sun);font-weight:700;cursor:pointer}
+.chat{display:flex;flex-direction:column;gap:8px}
+.msg{max-width:86%;padding:9px 12px;border-radius:12px;font-size:13.5px;white-space:pre-wrap}
+.msg.them{align-self:flex-start;background:var(--surface-2);border-bottom-left-radius:4px}
+.msg.coach{align-self:flex-end;background:var(--accent-soft);border-bottom-right-radius:4px}
+.msg.coach.stop{background:var(--bad-soft);color:var(--bad)}
+.msg .who{display:block;font-size:11px;color:var(--faint);margin-bottom:2px}
+.pin{position:sticky;top:-16px;z-index:2;margin:-16px -16px 0;padding:10px 16px;background:var(--bad-soft);color:var(--bad);font-size:13px;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+.pin b{font-family:var(--font-num)}
+.compose{display:flex;gap:6px}
+.compose input{flex:1;border:1px solid var(--line-2);border-radius:10px;padding:9px 10px;background:var(--surface);font-size:16px}
+.fine{font-size:11.5px;color:var(--faint);line-height:1.5}
+.toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:11px 14px;border-radius:9px;font-size:13px;max-width:min(420px,calc(100vw - 32px));box-shadow:0 8px 28px rgba(0,0,0,.22);z-index:40}
+@media (max-width:1100px){.bwrap{grid-template-columns:minmax(0,1fr)} .phone{position:static;max-width:420px;width:100%;margin-inline:auto} .screen{height:720px}}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;height:auto;flex-direction:row;align-items:center;gap:12px;padding-block:10px;padding-right:max(16px,env(safe-area-inset-right,0px));overflow-x:auto;overflow-y:hidden}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--rail)}
+  .brand-sub,.side-foot,.rail-h,#profNav,#nav{display:none}
+  .nav{flex-direction:row}
+  .nav a{padding:7px 10px}
+  .main{padding-left:max(16px,env(safe-area-inset-left,0px))}
+  .profsel{display:flex!important}
+}
+.profsel{display:none;margin-bottom:12px}
+@media (max-width:420px){.phone{padding:6px;border-radius:24px} .ph-body{padding:13px} .trio b{font-size:15px}}
+</style>
+<style>
+.page{padding-block:20px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1360px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.head .brand-name{color:var(--fg);font-size:20px}
+.head .sub{color:var(--muted);max-width:70ch;margin-top:2px}
+.side-lbl{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 8px 4px}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.seg .badge{background:var(--warn);color:#1a1205;border-radius:999px;padding:0 6px;font-size:11px;margin-left:4px}
+.bplan{display:flex;flex-direction:column;gap:5px;text-align:left;width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:13px 14px;cursor:pointer}
+.bplan.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.bplan .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bplan .amt{font-family:var(--font-num);font-size:19px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.save{color:var(--good);font-weight:600;font-size:13px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.pc{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.pc.rec{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pc.over{opacity:.6}
+.evbar{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.evbar i{display:block;height:100%;background:var(--accent)}
+.kv2{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12.5px;margin:0}
+.kv2 dt{color:var(--muted)} .kv2 dd{margin:0;font-family:var(--font-num);text-align:right}
+.policy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;background:var(--surface-2);border-radius:8px;padding:12px 14px;margin:12px 0}
+.policy label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+.policy output{font-family:var(--font-num);color:var(--fg);font-size:13px}
+.policy input{width:100%;accent-color:var(--accent)}
+.ladder{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.ladder li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surface-2)}
+.ladder li.cur{background:var(--accent-soft);font-weight:600}
+.ladder li.floor{background:var(--bad-soft);color:var(--bad)}
+.ladder .n{width:22px;height:22px;border-radius:6px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:11px;font-weight:700}
+.say{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.say b{display:block;font-size:11.5px;color:var(--accent);margin-bottom:2px}
+.say.stop{background:var(--bad-soft)} .say.stop b{color:var(--bad)}
+.cchat{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:2px}
+.cchat .them{align-self:flex-start;background:var(--surface-2);border-radius:12px;border-bottom-left-radius:4px;padding:8px 11px;font-size:13.5px;max-width:85%}
+.cchat .say{align-self:flex-end;max-width:92%}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.facts div{background:var(--surface);padding:9px 11px}
+.facts .l{font-size:11.5px;color:var(--muted);font-weight:600}
+.facts .v{font-family:var(--font-num);font-size:15px;font-weight:600;margin-top:2px}
+.sticky-side{position:sticky;top:16px}
+.solo{display:flex;justify-content:center}
+.solo .phone{width:100%;max-width:420px}
+.solo .screen{height:min(820px,calc(100dvh - 140px))}
+.screen{position:relative}
+.ph-bar .av{border:0;cursor:pointer}
+.av{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.av.on{background:var(--accent);color:var(--accent-fg)}
+.av.big{width:52px;height:52px;font-size:17px;background:var(--accent);color:var(--accent-fg)}
+.me{display:flex;gap:12px;align-items:center}
+.rowsb{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.card .rowsb h3{margin-bottom:0}
+.card .rowsb{margin-bottom:6px}
+.big2{font-size:30px;font-weight:600;letter-spacing:-.03em}
+.card.cta{background:var(--accent-soft);border-color:var(--accent)}
+.btn.sm{padding:5px 11px;font-size:12.5px}
+.gauge{height:8px;border-radius:4px;margin-top:8px;position:relative;background:linear-gradient(90deg,var(--bad) 0 50.9%,var(--warn) 50.9% 67.3%,var(--good) 67.3%)}
+.gauge i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--fg)}
+.gl{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:4px;font-family:var(--font-num)}
+.signhero{text-align:center;padding:44px 6px 10px;display:flex;flex-direction:column;align-items:center}
+.wordmark{font-size:40px;font-weight:700;letter-spacing:-.03em;margin:16px 0 0;line-height:1.05;color:var(--fg)}
+.mission{font-size:18px;font-weight:600;color:var(--accent);margin:6px 0 0}
+.seg.wide button small{display:block;font-size:10.5px;font-weight:600;opacity:.75;margin-top:1px}
+.brand-mark.big{width:56px;height:56px;border-radius:16px;margin:0 auto}
+.ssos{display:flex;flex-direction:column;gap:9px}
+.sso{display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid var(--line-2);background:var(--surface);border-radius:12px;padding:12px;font-weight:600;font-size:15px;cursor:pointer;color:var(--fg)}
+.sso:hover{border-color:var(--accent)}
+.sso.dark{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.or{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12.5px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.loading{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:120px 10px}
+.spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--accent-soft);border-top-color:var(--accent);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.modal{position:absolute;inset:0;background:rgba(8,20,17,.45);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:var(--bg);width:100%;border-radius:20px 20px 0 0;padding:16px 16px 14px;display:flex;flex-direction:column;gap:12px;max-height:88%;overflow-y:auto}
+.x{border:0;background:var(--surface-2);border-radius:50%;width:30px;height:30px;cursor:pointer;font-weight:700;color:var(--muted)}
+.qprog{border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.qprog .prog{margin:0 0 6px}
+.ans button.on{border-color:var(--accent);background:var(--accent-soft)}
+.hi{font-size:15px;font-weight:600;color:var(--accent)}
+.seg.wide{display:flex;width:100%}
+.seg.wide button{flex:1;padding:7px 6px;font-size:12.5px}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.cmp span{display:block;font-size:11.5px;color:var(--muted)}
+.cmp b{font-size:13.5px} .cmp .up{color:var(--good)} .cmp .down{color:var(--bad)}
+.steps2{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.bar{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;padding:4px 0}
+.bt{height:8px;background:var(--surface-2);border-radius:4px;position:relative}
+.bt i{display:block;height:100%;border-radius:4px}
+.bt u{position:absolute;top:-3px;width:2px;height:14px;background:var(--fg);opacity:.5}
+.back{font-size:13px;font-weight:600;text-decoration:none}
+.compose select{border:1px solid var(--line-2);border-radius:10px;padding:9px;background:var(--surface);font-size:14px}
+@media (max-width:1100px){.twocol{grid-template-columns:minmax(0,1fr)} .policy{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.policy{grid-template-columns:minmax(0,1fr)} .facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<style>
+/* Visual refresh. Palette inspired by Stripe's site: deep navy ink, violet-blue lead, cyan support, coral spark. */
+:root{
+  --bg:#F6F8FC; --surface:#FFFFFF; --surface-2:#EEF1F8; --line:#E3E8F2; --line-2:#CDD5E4;
+  --fg:#0A2540; --muted:#4E5D78; --faint:#8792A8;
+  --accent:#635BFF; --accent-fg:#FFFFFF; --accent-soft:#ECEBFF; --rail:#0A2540; --rail-fg:#D6DEF0; --rail-mute:#9AA8C7;
+  --good:#0E9F6E; --good-soft:#DCF6EB; --warn:#B86E00; --warn-soft:#FDF0D5; --bad:#E5484D; --bad-soft:#FDE6E7; --info:#0089C7; --info-soft:#DDF2FC;
+  --cyan:#00C2FF; --coral:#FF7A59; --sun:#FF7A59; --sun-soft:#FFE9E2;
+  --grad:linear-gradient(135deg,#635BFF 0%,#7B6CFF 40%,#00C2FF 100%);
+  --font-ui:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num:"Plus Jakarta Sans", system-ui, sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B1221; --surface:#111B2E; --surface-2:#18243A; --line:#22314B; --line-2:#2E4060;
+  --fg:#E8EEF9; --muted:#A3B1C9; --faint:#70809C;
+  --accent:#8B85FF; --accent-fg:#0B1221; --accent-soft:#25244F; --rail:#060C18;
+  --good:#34D399; --good-soft:#10322A; --warn:#F5B544; --warn-soft:#3A2C10; --bad:#FF6B70; --bad-soft:#3D1A1E; --info:#38BDF8; --info-soft:#0F2D3E;
+  --sun-soft:#3A2018; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B1221; --surface:#111B2E; --surface-2:#18243A; --line:#22314B; --line-2:#2E4060;
+  --fg:#E8EEF9; --muted:#A3B1C9; --faint:#70809C;
+  --accent:#8B85FF; --accent-fg:#0B1221; --accent-soft:#25244F; --rail:#060C18;
+  --good:#34D399; --good-soft:#10322A; --warn:#F5B544; --warn-soft:#3A2C10; --bad:#FF6B70; --bad-soft:#3D1A1E; --info:#38BDF8; --info-soft:#0F2D3E;
+  --sun-soft:#3A2018; color-scheme:dark}
+body{background:var(--bg);font-family:var(--font-ui)}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+h1,h2{letter-spacing:-.02em}
+.brand-mark{background:var(--grad)!important;box-shadow:0 6px 16px rgba(99,91,255,.35)}
+.top{background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);transition:box-shadow .25s}
+.top.scrolled{box-shadow:0 8px 24px rgba(10,37,64,.08)}
+.panel,.kpi{border-radius:var(--r);border-color:var(--line);box-shadow:0 1px 2px rgba(10,37,64,.04),0 8px 24px rgba(10,37,64,.04);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+.kpi:hover,.pc:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(10,37,64,.10)}
+.kpi .v{font-size:26px;font-weight:700}
+.kpi .lbl{display:flex;align-items:center;gap:8px}
+.kpi .lbl::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--kc,var(--accent))}
+.kpis .kpi:nth-child(1){--kc:var(--accent)} .kpis .kpi:nth-child(2){--kc:var(--cyan)} .kpis .kpi:nth-child(3){--kc:var(--coral)} .kpis .kpi:nth-child(4){--kc:var(--bad)}
+.kpis .kpi.goodk{--kc:var(--good)} .kpis .kpi.warnk{--kc:var(--warn)}
+.btn{border-radius:10px;transition:transform .15s,box-shadow .2s,border-color .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary,.bbtn{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(99,91,255,.30)}
+.btn.primary:hover,.bbtn:hover{box-shadow:0 10px 26px rgba(99,91,255,.40);color:#fff}
+.chip{transition:background .2s,border-color .2s}
+.chip.on,.seg button.on{background:var(--fg);color:var(--bg)}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+.ctable tbody tr{transition:background .2s}
+.ctable tbody tr:hover td{background:var(--accent-soft)}
+.ctable .nm{display:flex;gap:10px;align-items:center}
+.ini{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;flex:none}
+.mini i,.prog i{background:linear-gradient(90deg,var(--good),#2BD49A)}
+.evbar i{background:var(--grad)}
+.av{background:var(--grad)} .av.c{background:var(--accent-soft);color:var(--accent)}
+/* hero greeting */
+.hero2{position:relative;overflow:hidden;border:0;background:radial-gradient(120% 140% at 0% 0%,#1B2E5A 0%,#0A2540 55%,#13104A 100%);color:#fff;padding:20px 22px}
+.hero2 .muted{color:#B9C6E4}
+.hero2::before,.hero2::after{content:"";position:absolute;border-radius:50%;filter:blur(40px);opacity:.55;pointer-events:none}
+.hero2::before{width:260px;height:260px;right:120px;top:-120px;background:#635BFF;animation:drift 14s ease-in-out infinite}
+.hero2::after{width:220px;height:220px;right:-40px;bottom:-130px;background:#00C2FF;animation:drift 18s ease-in-out infinite reverse}
+.hero2 > *{position:relative;z-index:1}
+.hero2 .av{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.hero2 .agent{flex-wrap:wrap}
+.mas{display:flex;align-items:center;gap:12px;margin-left:auto}
+.bubble{background:#fff;color:#0A2540;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px;max-width:250px;box-shadow:0 10px 24px rgba(0,0,0,.18);font-weight:500}
+.bubble b{display:block;font-size:11.5px;color:var(--accent);margin-bottom:1px}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-30px,20px)}}
+/* mascot */
+.sal{flex:none;overflow:visible}
+.sal .bodyg{animation:bob 3.2s ease-in-out infinite;transform-origin:60px 100px}
+.sal .eye{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
+.sal .drop{animation:drip 2.4s ease-in infinite}
+.sal .wave{animation:wave 1.6s ease-in-out infinite;transform-origin:30px 74px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes drip{0%{transform:translateY(-4px);opacity:0}30%{opacity:1}100%{transform:translateY(8px);opacity:0}}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-22deg)}}
+/* sign-in */
+.sbrand{position:relative;overflow:hidden;background:radial-gradient(90% 80% at 10% 10%,#2A2380 0%,transparent 60%),radial-gradient(70% 70% at 90% 90%,#006E99 0%,transparent 60%),#0A2540}
+.sbrand::after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:#FF7A59;filter:blur(90px);opacity:.28;right:-80px;top:30%;animation:drift 16s ease-in-out infinite}
+.sbrand > *{position:relative;z-index:1}
+.sbrand .m{color:#8FE3FF}
+.sbrand li::before{color:#8FE3FF}
+.sso{border-radius:12px;transition:transform .15s,border-color .2s,box-shadow .2s}
+.sso:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(10,37,64,.08)}
+/* assistant */
+.fab{background:var(--grad);box-shadow:0 12px 30px rgba(99,91,255,.45);padding:8px 18px 8px 8px}
+.fab .face{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.fab::before{content:"";position:absolute;inset:0;border-radius:999px;box-shadow:0 0 0 0 rgba(99,91,255,.5);animation:ring 2.6s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(99,91,255,.45)}80%,100%{box-shadow:0 0 0 16px rgba(99,91,255,0)}}
+.asst{border-radius:20px;animation:pop .28s cubic-bezier(.2,.8,.2,1.15)}
+.asst header{background:linear-gradient(135deg,var(--accent-soft),transparent)}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.say{background:var(--accent-soft)} .say b{color:var(--accent)}
+/* scroll reveal */
+.rv{opacity:0;transform:translateY(16px)}
+.rv.in{opacity:1;transform:none;transition:opacity .6s ease var(--d,0s),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.sal *,.hero2::before,.hero2::after,.sbrand::after,.fab::before{animation:none!important}.kpi:hover,.pc:hover,.btn:hover{transform:none}}
+@media (max-width:700px){.mas{margin-left:0;width:100%}.bubble{max-width:none;flex:1}.fab{padding:6px}.fab .face{width:40px;height:40px}}
+</style>
+<style>
+.hero{background:linear-gradient(135deg,#4B3FE0 0%,#635BFF 45%,#0A8FD1 100%);color:#fff;box-shadow:0 10px 26px rgba(99,91,255,.28)}
+.hero.sun{background:linear-gradient(135deg,#FF7A59,#FF5F7E);color:#fff}
+.phone{border-radius:32px;box-shadow:0 24px 60px rgba(10,37,64,.16)}
+.screen{background:var(--bg)}
+.bplan{border-radius:14px;transition:border-color .2s,box-shadow .2s,transform .15s}
+.bplan:hover{transform:translateY(-1px)}
+.bplan.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.bplan.on .radio{border-color:var(--accent)}
+.card{border-radius:16px;box-shadow:0 1px 2px rgba(10,37,64,.04),0 6px 18px rgba(10,37,64,.04)}
+.card.cta{background:linear-gradient(135deg,var(--accent-soft),color-mix(in srgb,var(--cyan) 12%,var(--surface)));border-color:transparent}
+.sso.dark{background:#0A2540;border-color:#0A2540;color:#fff}
+.hi{color:var(--accent)}
+.prog i{background:linear-gradient(90deg,#635BFF,#00C2FF)}
+.prog.light i{background:#fff}
+.qprog .prog i{background:linear-gradient(90deg,#635BFF,#00C2FF)}
+.ans button.on{border-color:var(--accent);background:var(--accent-soft)}
+.wordmark{background:linear-gradient(135deg,#0A2540 20%,#635BFF 70%,#00A3E0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mission{color:var(--accent)}
+.seg.wide button.on{background:var(--grad);color:#fff}
+.av{background:var(--accent-soft);color:var(--accent)} .av.on,.av.big{background:var(--grad);color:#fff}
+.celebrate{background:var(--sun-soft);border-color:var(--coral)} .celebrate b,.celebrate button{color:var(--coral)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wordmark{background:linear-gradient(135deg,#E8EEF9 20%,#8B85FF 70%,#38BDF8);-webkit-background-clip:text;background-clip:text}}
+:root[data-theme="dark"] .wordmark{background:linear-gradient(135deg,#E8EEF9 20%,#8B85FF 70%,#38BDF8);-webkit-background-clip:text;background-clip:text}
+</style>
+<div class="page">
+  <header class="head">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 14V4h7" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h7m0 0-3-3m3 3-3 3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="brand-name">Salida</div><div class="sub">The consumer app. Sample consumer Marcus Bell and collector Keystone Recovery Partners are fictional.</div></div>
+    </div>
+    <div class="chips"><button class="btn" data-act="restart">Restart demo</button></div>
+  </header>
+  <div class="solo">
+    <div class="phone"><div class="screen" id="screen"></div></div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const pct=x=>Math.round(x*100)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r5=x=>Math.round(x/5)*5;
+const sig=x=>1/(1+Math.exp(-x));
+const TODAY=new Date(2026,11,1);
+const addD=(d,n)=>new Date(d.getTime()+n*864e5);
+const addM=(d,n)=>new Date(d.getFullYear(),d.getMonth()+n,d.getDate());
+const fd=d=>d.toLocaleDateString('en-US',d.getFullYear()===2026?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'});
+const fdw=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+
+const ACC={name:'Marcus',full:'Marcus Bell',email:'marcus.bell@example.com',phone:'(614) 555-0142',city:'Columbus, OH 43215',creditor:'Northwind Card',last4:'4821',bal:4820,dpd:240,lastPay:'Apr 2, 2026',opened:'Jun 2019',score:588,
+  factors:[['Payment history','High impact','This collection and 3 late payments in the last 2 years','bad'],['Card utilization','78%','Balances compared with limits on your 2 open cards','bad'],['Age of credit','6 yrs','Average age of your accounts','warn'],['Recent inquiries','1','Hard inquiries in the last 12 months','good']]};
+const IQ=[
+  {k:'inc',type:'num',q:'About how much do you take home each month, after taxes?',help:'A rough number is fine.',presets:[2000,3000,3600,5000]},
+  {k:'freq',type:'opt',q:'How often do you get paid?',o:[['weekly','Every week'],['biweekly','Every 2 weeks'],['semi','Twice a month'],['monthly','Once a month'],['irregular','It varies']]},
+  {k:'ess',type:'num',q:'About how much goes to essentials each month?',help:'Rent, food, utilities, getting to work, and minimum payments on other bills.',presets:[1500,2200,2700,3500]},
+  {k:'lump',type:'opt',q:'Could you put a larger amount toward this?',o:[['none','Not right now'],['500','Up to $500 now'],['1500','$500 to $1,500 now'],['more','More than $1,500 now'],['later','Yes, in 2 to 3 months, like a tax refund']]},
+  {k:'change',type:'opt',q:'Has anything changed for you recently?',o:[['none','No, I just fell behind'],['hours','Hours cut or lost my job'],['medical','Medical bills or illness'],['bills','Other bills piled up']]},
+];
+const LBL={freq:{weekly:'Weekly',biweekly:'Every 2 weeks',semi:'Twice a month',monthly:'Monthly',irregular:'Varies'},lump:{none:'None now','500':'Up to $500','1500':'$500–1,500',more:'Over $1,500',later:'In 2–3 months'},change:{none:'None',hours:'Hours cut / job loss',medical:'Medical',bills:'Other bills'}};
+const nextPay=f=>({weekly:new Date(2026,11,4),biweekly:new Date(2026,11,4),semi:new Date(2026,11,15),monthly:new Date(2027,0,1),irregular:new Date(2026,11,7)}[f]);
+
+let S;
+function fresh(){S={page:'signup',signing:null,signed:false,via:'',qOpen:false,viewK:null,fund:120,
+  spend:[{n:'Rent',amt:1400,budget:1400},{n:'Groceries',amt:312,budget:450},{n:'Transport',amt:180,budget:250},{n:'Utilities & phone',amt:196,budget:220},{n:'Eating out',amt:164,budget:120},{n:'Other',amt:85,budget:200}],
+  bills:[{n:'Rent',d:'due the 1st',on:true},{n:'Phone',d:'due the 9th',on:true},{n:'Electric',d:'due the 14th',on:false},{n:'Car insurance',d:'due the 20th',on:false}],step:0,it:{},draft:{inc:3600,ess:2700},pick:null,plan:null,paid:0,form:false,req:null,counter:null,dispute:false,stop:false,celebrate:null,
+  ctab:'coach',policy:{maxDisc:.40,maxTerm:24,minPay:50,hold:7},chat:[],rung:0,closed:null,mockRun:false}}
+fresh();
+
+/* ---------- plan engine ---------- */
+function engine(){
+  const it=S.it,P=S.policy,B=ACC.bal;
+  const free=Math.max(0,it.inc-it.ess),hard=it.change&&it.change!=='none',cap=Math.max(P.minPay,r5(free*(hard?.4:.5)));
+  const L={none:0,'500':500,'1500':1500,more:1e9,later:1e9}[it.lump]||0,later=it.lump==='later';
+  const pay0=addD(nextPay(it.freq),1);
+  const dA=P.maxDisc,dB=P.maxDisc*.7,dC=P.maxDisc*.35;
+  const fitOf=r=>r<=1?'fits':r<=1.3?'stretch':'over';
+  const monthly=(start,n,total,down=0)=>{const s=[];if(down)s.push([start,down]);const rest=total-down,per=Math.ceil(rest/n);let left=rest;for(let i=0;i<n;i++){const a=i===n-1?left:per;left-=a;s.push([addM(start,i+(down?1:0)),a])}return s};
+  const out=[];
+  const tA=r5(B*(1-dA));
+  if(L>=tA){const d=later?addD(TODAY,75):pay0;out.push({k:'A',name:'Pay once',line:`One payment of ${money(tA)} by ${fd(d)}`,total:tA,mo:0,n:1,r:0,fit:'fits',pk:later?.8:.93,disc:dA,sched:[[d,tA]],tag:'Biggest savings'})}
+  else{const m=Math.ceil((tA-L)/cap),d=addM(pay0,Math.max(1,m)-1);/* discount locked while saving stays on track, up to 9 months */
+    out.push({k:'A',name:'Save, then pay once',line:`${L?money(L)+' now, then save ':'Save '}${money(cap)} a month in your own account, and pay ${money(tA)} by ${fd(d)}`,total:tA,mo:cap,n:1,r:m<=9?.9:2,fit:m<=9?'fits':'over',pk:.72,disc:dA,sched:L?[[pay0,L],[d,tA-L]]:[[d,tA]],tag:'Biggest savings',save:true})}
+  const dBn=n=>n<=6?dB:P.maxDisc*.55;let nB=6,tB=0,down=0,rem=0;for(const n of [3,4,5,6,8,10]){nB=n;tB=r5(B*(1-dBn(n)));down=L&&L<1e9?Math.min(L,r5(tB*.5)):0;rem=tB-down;if(rem/n<=cap)break}const perB=Math.ceil(rem/nB);
+  out.push({k:'B',down,name:down?`${money(down)} down, then ${nB} payments`:`${nB}-month settlement`,line:down?`${money(down)} on ${fd(pay0)}, then ${nB} × ${money(perB)}`:`${nB} payments of ${money(perB)}`,total:tB,mo:perB,n:nB+(down?1:0),r:perB/cap,fit:fitOf(perB/cap),disc:1-tB/B,sched:monthly(pay0,nB,tB,down)});
+  const tC=r5(B*(1-dC)),nC=[6,9,12,18].filter(n=>n<=P.maxTerm).find(n=>tC/n<=cap)||Math.min(18,P.maxTerm),perC=Math.ceil(tC/nC);
+  out.push({k:'C',name:`${nC}-month settlement`,line:`${nC} payments of ${money(perC)}`,total:tC,mo:perC,n:nC,r:perC/cap,fit:fitOf(perC/cap),disc:dC,sched:monthly(pay0,nC,tC)});
+  const nD=Math.min(P.maxTerm,Math.max(6,Math.ceil(B/cap))),perD=Math.max(P.minPay,Math.ceil(B/nD)),dStart=hard?addD(pay0,30):pay0;
+  out.push({k:'D',name:hard?'Hardship plan':'Full balance, lowest payment',line:`${nD} payments of ${money(perD)}${hard?`, first one ${fd(dStart)}`:''}`,total:Math.min(B,perD*nD),mo:perD,n:nD,r:perD/cap,fit:fitOf(perD/cap),disc:0,sched:monthly(dStart,nD,Math.min(B,perD*nD)),tag:'Lowest payment'});
+  out.forEach(p=>{if(p.pk==null)p.pk=sig(3.5*(1.25-p.r))*Math.pow(.985,p.n-1);
+    const pa=Math.min(.95,.45+.9*p.disc)*(p.fit==='fits'?1:p.fit==='stretch'?.7:.25);
+    p.pa=pa;p.exp=pa*(p.pk*p.total+(1-p.pk)*(p.n>1?.35:0)*p.total)});
+  const pool=out.filter(p=>p.fit==='fits').length?out.filter(p=>p.fit==='fits'):out.filter(p=>p.fit==='stretch');
+  const rec=pool.length?pool.reduce((m,p)=>p.exp>m.exp?p:m):null;if(rec)rec.rec=true;
+  return {plans:out,cap,free,hard,L,pay0,rec,floor:r5(B*(1-P.maxDisc))};
+}
+const shown=E=>E.plans.filter(p=>p.fit!=='over').sort((a,b)=>(b.rec?1:0)-(a.rec?1:0)||b.exp-a.exp);
+const ladder=E=>E.plans.filter(p=>p.fit!=='over').sort((a,b)=>b.exp-a.exp);
+
+/* ---------- consumer app ---------- */
+const disc=`<p class="fine">This is a communication from a debt collector, Keystone Recovery Partners, about your ${ACC.creditor} account. We never ask for your bank login.</p>`;
+const ICO={
+  apple:'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.7c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>',
+  google:'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.2a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>',
+  ms:'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#F25022" d="M1 1h10v10H1z"/><path fill="#7FBA00" d="M13 1h10v10H13z"/><path fill="#00A4EF" d="M1 13h10v10H1z"/><path fill="#FFB900" d="M13 13h10v10H13z"/></svg>',
+  mail:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="2"/></svg>',
+  phone:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+const band=s=>s>=740?['Very good','good']:s>=670?['Good','good']:s>=580?['Fair','warn']:['Poor','bad'];
+function gauge(s){const f=(s-300)/550;return `<div class="gauge"><i style="left:calc(${f*100}% - 2px)"></i></div><div class="gl"><span>300</span><span>580</span><span>670</span><span>740</span><span>850</span></div>`}
+
+function pSignup(){
+  if(S.signing==='verify')return `<div style="padding-top:8px"><h2 style="font-size:22px">Confirm it’s you</h2><p class="muted" style="margin:6px 0 0">We’ll use this to find the account Keystone Recovery Partners holds for you.</p></div>
+    <label class="field" for="vDob">Date of birth<input id="vDob" value="04/17/1988" inputmode="numeric"></label>
+    <label class="field" for="vZip">ZIP code<input id="vZip" value="43215" inputmode="numeric"></label>
+    <button class="bbtn" data-act="verify">Find my account</button><p class="fine">Sample details are filled in for this demo.</p>`;
+  if(S.signing==='loading')return `<div class="loading"><div class="spin"></div><b>Finding your account…</b><span class="muted">Loading what Keystone Recovery Partners has on file</span></div>`;
+  return `<div class="signhero"><div class="brand-mark big" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 18 18" fill="none"><path d="M3 14V4h7" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h7m0 0-3-3m3 3-3 3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h1 class="wordmark">Salida</h1><p class="mission">Settle your balance on your terms</p><p class="muted" style="margin:10px auto 0;max-width:30ch">See your account, get plans that fit your budget, and track your progress.</p></div>
+    <div class="ssos">
+      <button class="sso dark" data-act="sso" data-arg="Apple">${ICO.apple}Continue with Apple</button>
+      <button class="sso" data-act="sso" data-arg="Google">${ICO.google}Continue with Google</button>
+      <button class="sso" data-act="sso" data-arg="Microsoft">${ICO.ms}Continue with Microsoft</button>
+      <div class="or"><span>or</span></div>
+      <button class="sso" data-act="sso" data-arg="email">${ICO.mail}Continue with email</button>
+      <button class="sso" data-act="sso" data-arg="phone">${ICO.phone}Continue with phone number</button></div>
+    <p class="fine" style="text-align:center">By continuing you agree to the Terms and Privacy Policy. We never ask for your bank login.</p>`;
+}
+function pProfile(){
+  const [bl,bt]=band(ACC.score),E=S.step>=IQ.length?engine():null;
+  return `<div class="me"><div class="av big">MB</div><div><h2 style="font-size:20px">${ACC.full}</h2><div class="muted" style="font-size:13px">Signed in with ${esc(S.via)} · ${ACC.email}</div></div></div>
+  ${S.plan?`<div class="card"><div class="rowsb"><h3>My plan</h3><span class="pill good">Active</span></div><p style="margin:0"><b>${esc(S.plan.name)}</b></p><p class="muted" style="margin:2px 0 10px">${esc(S.plan.line)}</p><div class="btns"><button class="btn primary" data-act="page" data-arg="plan">View my plan</button><button class="btn" data-act="changePlan">Change plan</button></div></div>`
+   :S.step>=IQ.length?`<div class="card"><h3>Your plans are ready</h3><p class="muted" style="margin:0 0 10px">${shown(E).length} plans built from your answers.</p><button class="bbtn" data-act="page" data-arg="plans">See my plans</button></div>`
+   :`<div class="card cta"><h3>Find a plan that fits</h3><p style="margin:0 0 10px">Answer ${IQ.length} quick questions and we’ll show you discounted plans for your budget.</p><button class="bbtn" data-act="openQ">Get started</button></div>`}
+  <div class="card"><h3>My account</h3>
+    <div class="big2 num">${money(ACC.bal)}</div><div class="muted" style="font-size:12.5px;margin-bottom:8px">Balance outstanding</div>
+    <div class="drow"><span>Original creditor</span><span>${ACC.creditor} ·· ${ACC.last4}</span></div>
+    <div class="drow"><span>Now handled by</span><span>Keystone Recovery Partners</span></div>
+    <div class="drow"><span>Days past due</span><span class="num">${ACC.dpd}</span></div>
+    <div class="drow"><span>Last payment</span><span>${ACC.lastPay}</span></div>
+    <div class="drow"><span>Account opened</span><span>${ACC.opened}</span></div></div>
+  <div class="card"><div class="rowsb"><h3>Credit score</h3><button class="btn primary sm" data-act="page" data-arg="credit">Improve</button></div>
+    <div class="rowsb" style="align-items:baseline"><span class="big2 num">${ACC.score}</span><span class="pill ${bt}">${bl}</span></div>${gauge(ACC.score)}
+    <p class="fine" style="margin:6px 0 0">VantageScore 3.0 from a soft pull on Nov 28. Checking doesn’t affect your score.</p></div>
+  <div class="card"><h3>Contact details</h3><div class="drow"><span>Phone</span><span>${ACC.phone}</span></div><div class="drow"><span>Mailing address</span><span>${ACC.city}</span></div></div>
+  ${S.step>=IQ.length?`<button class="bbtn sec" data-act="redo">Update my answers</button>`:''}
+  <div class="btns"><button class="btn" data-act="dispute">I don’t think I owe this</button><button class="btn" data-act="lawyer">I have a lawyer</button></div>${disc}`;
+}
+function modalQ(){
+  const q=IQ[S.step];if(!q)return '';
+  const ctl=q.type==='num'?`<label class="field" for="numIn">Amount per month<input id="numIn" type="number" inputmode="numeric" min="0" step="50" value="${S.draft[q.k]??''}"></label>
+      <div class="chips">${q.presets.map(v=>`<button class="chip" data-act="preset" data-arg="${v}">${money(v)}</button>`).join('')}</div><button class="bbtn" data-act="numNext">Next</button>`
+    :`<div class="ans">${q.o.map(([v,l])=>`<button class="${S.it[q.k]===v?'on':''}" data-act="answer" data-arg="${v}">${l}</button>`).join('')}</div>`;
+  const done=S.step/IQ.length;
+  return `<div class="modal" role="dialog" aria-modal="true" aria-label="Plan questions"><div class="sheet">
+    <div class="rowsb"><span class="muted" style="font-size:12.5px">${S.step?'<a href="#" data-act="back">‹ Back</a>':'A few quick questions'}</span><button class="x" data-act="closeQ" aria-label="Close">✕</button></div>
+    <div class="q">${q.q}</div>${q.help?`<p class="muted" style="margin:-4px 0 0">${q.help}</p>`:''}${ctl}
+    <p class="fine" style="margin:0">Your answers are used only to build plans you can afford.</p>
+    <div class="qprog"><div class="prog"><i style="width:${Math.max(4,done*100)}%"></i></div><div class="rowsb fine"><span>Question ${S.step+1} of ${IQ.length}</span><span>${pct(done)} done</span></div></div>
+  </div></div>`;
+}
+const planCard=(p,on,act)=>`<button class="bplan ${on?'on':''}" data-act="${act}" data-arg="${p.k}">
+  <div class="row"><b><span class="radio"></span>${esc(p.name)}</b><span class="amt">${p.save?money(p.mo)+'<span class="muted" style="font-size:12px">/mo saved</span>':p.n===1?money(p.total):money(p.mo)+'<span class="muted" style="font-size:12px">/mo</span>'}</span></div>
+  <div class="muted" style="font-size:12.5px">${esc(p.line)}</div>
+  <div class="row"><span class="muted" style="font-size:12.5px">Total ${money(p.total)}</span>${p.disc>0?`<span class="save">You save ${money(ACC.bal-p.total)} (${pct(p.disc)} off)</span>`:'<span class="muted" style="font-size:12.5px">No discount, smallest payments</span>'}</div>
+  <div class="chips">${p.rec?'<span class="pill acc">Best fit for your budget</span>':''}${p.tag?`<span class="pill">${p.tag}</span>`:''}${p.fit==='stretch'?'<span class="pill warn">A stretch for your budget</span>':''}</div></button>`;
+function pPlans(){
+  if(S.dispute)return `<h2 style="font-size:20px">Your dispute is on file</h2><div class="banner info">We’ve paused collection on this account and will send you verification of the debt. We won’t ask for payment until then.</div>${disc}`;
+  if(S.stop)return `<h2 style="font-size:20px">We’ll contact your lawyer</h2><div class="banner info">From now on we’ll talk with your attorney about this account, not with you.</div>${disc}`;
+  if(S.counter)return `<div><div class="hi">Hi ${ACC.name},</div><h2 style="font-size:20px;margin-top:2px">We approved a plan for you</h2></div>
+    <div class="hero"><div class="k">Your new plan</div><div class="big" style="font-size:22px">${esc(S.counter.line)}</div><div style="font-weight:600">Total ${money(S.counter.total)} · you save ${money(ACC.bal-S.counter.total)}</div></div>
+    <button class="bbtn" data-act="acceptCounter">Accept this plan</button>${disc}`;
+  if(S.req)return `<div class="hi">Hi ${ACC.name},</div><h2 style="font-size:20px">We’re reviewing your request</h2><div class="card"><div class="lbl">You asked for</div><p style="margin:4px 0 0"><b>${money(S.req.ask)} a month</b>, starting ${esc(S.req.when.toLowerCase())}</p><p class="muted" style="margin:4px 0 0">${esc(S.req.reason)}</p></div><div class="banner info">We’ll reply within one business day. We won’t contact you about payment while your request is open.</div>${disc}`;
+  const E=engine(),L=shown(E);
+  if(!S.pick||!L.find(p=>p.k===S.pick))S.pick=(S.plan&&L.find(p=>p.k===S.plan.k)?S.plan.k:(E.rec||L[0]||{}).k);
+  const sel=L.find(p=>p.k===S.pick),maxSave=Math.max(0,...L.map(p=>ACC.bal-p.total));
+  return `<div><div class="hi">Hi ${ACC.name},</div><h2 style="font-size:21px;margin-top:2px">${L.length?`You could save up to ${money(maxSave)}`:'Let’s find something that works'}</h2><p class="muted" style="margin:4px 0 0">Plans for your ${ACC.creditor} balance of ${money(ACC.bal)}, built from your answers.</p></div>
+    ${E.hard?`<div class="banner info">Thanks for telling us. We’ve kept payments lower and included a hardship plan.</div>`:''}
+    ${S.plan?`<div class="banner info">You’re on <b>${esc(S.plan.name.toLowerCase())}</b>. Pick any plan below to switch.</div>`:''}
+    ${L.map(p=>planCard(p,p.k===S.pick,'pick').replace('<div class="chips">',`<div class="chips">${S.plan&&p.k===S.plan.k?'<span class="pill good">Your current plan</span>':''}`)).join('')}
+    ${sel?`<p class="fine" style="margin:0">Payments are set for the day after your payday. Discounts are held for you until ${fdw(addD(TODAY,S.policy.hold))}.</p>${S.plan?(sel.k===S.plan.k?`<button class="bbtn" data-act="page" data-arg="plan">Keep my current plan</button>`:`<button class="bbtn" data-act="switchPlan" data-arg="${sel.k}">Switch to ${esc(sel.name.toLowerCase())}</button><button class="bbtn sec" data-act="page" data-arg="plan">Cancel, keep my current plan</button>`):`<button class="bbtn" data-act="accept">Choose: ${esc(sel.name)}</button>`}`:''}
+    ${S.plan?'':S.form?form():`<button class="bbtn sec" data-act="openForm">None of these work for me</button>`}${disc}`;
+}
+function form(){return `<form class="card" id="reqForm" style="display:flex;flex-direction:column;gap:10px"><h3>Tell us what would work</h3>
+  <label class="field" for="rAmt">What could you pay each month?<input id="rAmt" type="number" inputmode="numeric" min="10" step="5" value="${r5(engine().cap*.6)}"></label>
+  <label class="field" for="rWhen">When could you start?<select id="rWhen"><option>After my next payday</option><option>Next month</option><option>In 2 to 3 months</option></select></label>
+  <label class="field" for="rWhy">Why don’t these plans work?<select id="rWhy"><option>The payments are too high</option><option>My income just dropped</option><option>I need a later start</option></select></label>
+  <button class="bbtn">Send to Keystone</button></form>`}
+function schedRows(p,paid){return p.sched.map((x,i)=>`<div class="drow"><span>${fdw(x[0])}</span><span class="num">${money(x[1])} ${i<paid?'<span class="pill good">Paid</span>':i===paid?'<span class="pill warn">Next</span>':''}</span></div>`).join('')}
+function pPlan(){
+  if(!S.plan)return pPlans();
+  const own=S.plan,L=S.plan.k?shown(engine()):[];
+  const viewK=S.viewK||own.k,v=viewK===own.k||!L.find(p=>p.k===viewK)?own:L.find(p=>p.k===viewK);
+  const short=p=>p.k==='A'?(p.save?'Save & pay':'Pay once'):p.k==='D'?(p.name==='Hardship plan'?'Hardship':'Lowest'):p.down?money(p.down)+' down':(p.n)+' months';
+  const toggle=L.length>1?`<div><div class="lbl" style="margin-bottom:6px">Compare plans · tap one to see it in detail</div><div class="seg wide">${L.map(p=>`<button class="${p.k===(v.k||own.k)?'on':''}" data-act="viewK" data-arg="${p.k}">${esc(short(p))}${p.k===own.k?'<small>Current</small>':''}</button>`).join('')}</div></div>`:'';
+  const sw=S.switched&&v===own?`<div class="banner good rowsb"><span><b>Switched.</b> You’re now on ${esc(own.name.toLowerCase())}, instead of ${esc(S.switched.name.toLowerCase())}.</span><a href="#" data-act="undoSwitch">Undo</a></div>`:'';
+  const cel=S.celebrate?`<div class="celebrate"><div><b>${esc(S.celebrate.t)}</b><span>${esc(S.celebrate.s)}</span></div><button data-act="uncel" aria-label="Dismiss">✕</button></div>`:'';
+  const head=`<div><div class="hi">Hi ${ACC.name},</div><h2 style="font-size:21px;margin-top:2px">${v===own?'Your plan: '+esc(own.name):'Viewing: '+esc(v.name)}</h2>${v!==own?`<p class="muted" style="margin:4px 0 0">Your current plan is ${esc(own.name.toLowerCase())}.</p>`:''}</div>`;
+  if(v!==own){
+    const dMo=v.mo-(own.mo||0),dSave=(ACC.bal-v.total)-(ACC.bal-own.total);
+    return head+toggle+`<div class="card"><div class="rowsb"><h3>${esc(v.name)}</h3>${v.rec?'<span class="pill acc">Best fit</span>':''}</div><p class="muted" style="margin:0 0 8px">${esc(v.line)}</p>
+      <div class="trio"><div><span>${v.save?'Save monthly':v.n===1?'Pay once':'Monthly'}</span><b>${money(v.save||v.n>1?v.mo:v.total)}</b></div><div><span>Total</span><b>${money(v.total)}</b></div><div><span>You save</span><b>${money(ACC.bal-v.total)}</b></div></div>
+      <div class="cmp"><div><span>Vs. your plan</span><b class="${dSave>=0?'up':'down'}">${dSave>=0?'+':'−'}${money(Math.abs(dSave))} savings</b></div><div><span>Monthly</span><b>${dMo>=0?'+':'−'}${money(Math.abs(dMo))}</b></div><div><span>Done by</span><b>${fd(v.sched[v.sched.length-1][0])}</b></div></div></div>
+      <div class="card"><h3>Payment schedule</h3>${schedRows(v,-1)}</div>
+      <button class="bbtn" data-act="switchPlan" data-arg="${v.k}">Switch to ${esc(v.name.toLowerCase())}</button><button class="bbtn sec" data-act="viewK" data-arg="${own.k}">Keep my current plan</button><p class="fine" style="margin:0">${S.paid?`Payments you’ve made (${money(own.sched.slice(0,S.paid).reduce((m,x)=>m+x[1],0))}) count toward the new plan.`:'You haven’t made a payment yet, so switching is free.'}</p>`;
+  }
+  const tot=own.sched.reduce((m,x)=>m+x[1],0),paid=own.sched.slice(0,S.paid).reduce((m,x)=>m+x[1],0),next=own.sched[S.paid];
+  if(!next)return head+cel+`<div class="hero sun"><div class="k">${ACC.creditor} · ending ${ACC.last4}</div><div class="big">Paid off</div><div style="font-weight:600">You saved ${money(ACC.bal-tot)}. We’ll update the credit bureaus to show the account as ${own.disc>0?'settled':'paid in full'}.</div></div>`;
+  return head+sw+cel+toggle+`<div class="hero"><div class="k">${own.name} · next payment</div><div class="big">${money(next[1])}</div><div style="font-weight:600">Due ${fdw(next[0])}, the day after payday</div>
+    <div class="prog light"><i style="width:${paid/tot*100}%"></i></div><div class="k">${money(paid)} of ${money(tot)} paid${own.disc>0?` · saving ${money(ACC.bal-tot)}`:''}</div></div>
+    <button class="bbtn" data-act="pay">Pay ${money(next[1])} now</button>
+    <button class="bbtn sec" data-act="changePlan">Change my plan</button>
+    <div class="banner info">We’ll text you the day before each payment. You can pay early any time with no fee.</div>
+    ${own.save?`<div class="card"><h3>Your savings plan</h3><p class="muted" style="margin:0">Put ${money(own.mo)} aside each month in your own savings account. We’ll remind you and track it; the money stays with you until you pay.</p></div>`:''}
+    <div class="card"><h3>Schedule</h3>${schedRows(own,S.paid)}</div>${disc}`;
+}
+function pCredit(){
+  const [bl,bt]=band(ACC.score),it=S.it,inc=it.inc||3600;
+  const cats=S.spend,spent=cats.reduce((m,c)=>m+c.amt,0),left=inc-spent,mx=Math.max(...cats.map(c=>c.budget),1);
+  return `<div><a href="#" data-act="page" data-arg="profile" class="back">‹ Profile</a><h2 style="font-size:21px;margin-top:6px">Your credit</h2></div>
+  <div class="card"><div class="rowsb" style="align-items:baseline"><span class="big2 num">${ACC.score}</span><span class="pill ${bt}">${bl}</span></div>${gauge(ACC.score)}
+    <p class="fine" style="margin:6px 0 0">VantageScore 3.0 · soft pull Nov 28 · checking doesn’t affect your score.</p></div>
+  <div class="card"><h3>What’s shaping your score</h3>${ACC.factors.map(f=>`<div class="drow"><span><b>${f[0]}</b><span class="s" style="display:block">${f[2]}</span></span><span class="pill ${f[3]}">${f[1]}</span></div>`).join('')}</div>
+  <div class="card"><h3>Ways to improve</h3><ol class="steps2">
+    <li><b>Resolve this account.</b> Newer scoring models, such as FICO 9 and VantageScore 4.0, ignore collections once they’re paid. ${S.plan?'You’re on a plan.':'<a href="#" data-act="toPlans">See your plans</a>'}</li>
+    <li><b>Bring card balances under 30% of your limits.</b> You’re at 78% across your open cards.</li>
+    <li><b>Pay every bill on time.</b> Payment history is the biggest factor. Turn on reminders below.</li>
+    <li><b>Check your reports for errors.</b> Free weekly reports at <a href="https://www.annualcreditreport.com" target="_blank" rel="noopener">AnnualCreditReport.com</a>.</li></ol></div>
+  <div class="card"><div class="rowsb"><h3>Spending tracker</h3><span class="muted" style="font-size:12.5px">December</span></div>
+    <div class="rowsb" style="margin-bottom:6px"><span>Take-home ${money(inc)}</span><b class="num" style="color:var(--${left>=0?'good':'bad'})">${left>=0?money(left)+' left':money(-left)+' over'}</b></div>
+    ${cats.map((c,i)=>`<div class="bar"><span>${c.n}</span><div class="bt"><i style="width:${Math.min(100,c.amt/mx*100)}%;background:var(--${c.amt>c.budget?'bad':'accent'})"></i><u style="left:${c.budget/mx*100}%"></u></div><span class="num">${money(c.amt)}<span class="muted"> / ${money(c.budget)}</span></span></div>`).join('')}
+    <form class="compose" id="spendForm" style="margin-top:10px"><select id="sCat" aria-label="Category">${cats.map((c,i)=>`<option value="${i}">${c.n}</option>`).join('')}</select><input id="sAmt" type="number" inputmode="numeric" min="1" placeholder="Amount" aria-label="Amount"><button class="btn primary">Add</button></form>
+    <p class="fine" style="margin:6px 0 0">Budgets start from your answers. The line marks each budget.</p></div>
+  <div class="card"><h3>Bill reminders</h3>${S.bills.map((b,i)=>`<label class="tick" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${b.n}</b> <span class="muted">· ${b.d}</span></span><input type="checkbox" data-bill="${i}" ${b.on?'checked':''} aria-label="Remind me about ${b.n}"></label>`).join('')}</div>
+  <div class="card"><h3>Emergency fund</h3><p class="muted" style="margin:0 0 6px">A small cushion keeps one surprise bill from turning into a missed payment.</p>
+    <div class="rowsb"><span class="num">${money(S.fund)} of $500</span><button class="btn sm" data-act="fund">+ $20</button></div><div class="prog"><i style="width:${S.fund/5}%"></i></div></div>
+  <div class="card"><h3>Learn</h3>${['How credit scores work, in 3 minutes','What happens to your credit when you settle a debt','Building credit with a secured card','Making a budget on an irregular income'].map(t=>`<div class="drow"><span>${t}</span><span class="muted">›</span></div>`).join('')}</div>
+  <p class="fine">Salida doesn’t charge for credit tools and can’t promise a score change.</p>`;
+}
+
+/* ---------- collector view ---------- */
+function colProfile(E){
+  const it=S.it,P=S.policy;
+  const shared=`<div class="lbl" style="margin:10px 0 6px">Loaded into ${ACC.name}’s profile at sign-up</div><div class="chips">${['Name and contact','Balance '+money(ACC.bal),'Original creditor','Account ending '+ACC.last4,'Days past due','Last payment','Credit score (soft pull)'].map(x=>`<span class="pill">${x}</span>`).join('')}</div>`;
+  if(!S.signed)return `<div class="panel"><div class="panel-hd"><h2>${ACC.full} · ${ACC.creditor} ${money(ACC.bal)}</h2><span class="pill">Not signed up</span></div><p class="muted" style="margin:0">Invited by text on Nov 30. Placed Oct 2, ${ACC.dpd} days past due, credit score ${ACC.score}.</p>${shared}</div>`;
+  if(S.step<IQ.length)return `<div class="panel"><div class="panel-hd"><h2>${ACC.name} B. · ${ACC.creditor} ${money(ACC.bal)}</h2><span class="pill info">Intake ${S.step} of ${IQ.length}</span></div><p class="muted" style="margin:0">Signed up with ${esc(S.via)}. Plans appear once he finishes the questions. Answers so far: ${Object.keys(it).length?Object.entries(it).map(([k,v])=>`${k} ${esc(LBL[k]?LBL[k][v]:money(v))}`).join(', '):'none'}.</p></div>`;
+  return `<div class="panel"><div class="panel-hd"><h2>${ACC.name} B. · ${ACC.creditor} ${money(ACC.bal)}</h2><span class="pill ${S.plan?'good':S.req?'warn':'acc'}">${S.plan?'On a plan':S.req?'Request open':'Choosing a plan'}</span></div>
+    <div class="facts"><div><div class="l">Take-home</div><div class="v">${money(it.inc)}</div></div><div><div class="l">Essentials</div><div class="v">${money(it.ess)}</div></div><div><div class="l">Free cash</div><div class="v">${money(E.free)}</div></div><div><div class="l">Affordable / mo</div><div class="v">${money(E.cap)}</div></div><div><div class="l">Paid</div><div class="v" style="font-size:13px">${LBL.freq[it.freq]}</div></div><div><div class="l">Lump sum</div><div class="v" style="font-size:13px">${LBL.lump[it.lump]}</div></div><div><div class="l">Hardship</div><div class="v" style="font-size:13px">${LBL.change[it.change]}</div></div><div><div class="l">Days past due</div><div class="v">${ACC.dpd}</div></div></div>
+    <p class="note">Affordable payment = ${E.hard?'40%':'50%'} of free cash${E.hard?' (lower because of the hardship answer)':''}. Plans above 130% of it are hidden from the consumer, because they rarely get finished.</p>
+    <div class="policy">
+      <label for="pDisc">Max discount <output>${pct(P.maxDisc)}</output><input id="pDisc" type="range" min=".1" max=".6" step=".05" value="${P.maxDisc}" data-pol="maxDisc"></label>
+      <label for="pTerm">Max term <output>${P.maxTerm} mo</output><input id="pTerm" type="range" min="6" max="36" step="6" value="${P.maxTerm}" data-pol="maxTerm"></label>
+      <label for="pMin">Min payment <output>${money(P.minPay)}</output><input id="pMin" type="range" min="25" max="200" step="25" value="${P.minPay}" data-pol="minPay"></label>
+      <label for="pHold">Offer held <output>${P.hold} days</output><input id="pHold" type="range" min="3" max="30" step="1" value="${P.hold}" data-pol="hold"></label></div>
+    <div class="pcards">${E.plans.map(p=>`<div class="pc ${p.rec?'rec':''} ${p.fit==='over'?'over':''}"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>${p.k} · ${esc(p.name)}</b>${p.rec?'<span class="pill acc">Recommended</span>':''}<span class="pill ${p.fit==='fits'?'good':p.fit==='stretch'?'warn':'bad'}">${p.fit==='fits'?'Fits budget':p.fit==='stretch'?'Stretch':'Hidden: over budget'}</span></div>
+      <div class="muted" style="font-size:12.5px">${esc(p.line)}</div>
+      <dl class="kv2"><dt>Collects</dt><dd>${money(p.total)}</dd><dt>Discount</dt><dd>${p.disc?pct(p.disc):'None'}</dd><dt>Likely to accept</dt><dd>${pct(p.pa)}</dd><dt>Likely to finish</dt><dd>${pct(p.pk)}</dd></dl>
+      <div class="evbar"><i style="width:${p.exp/ACC.bal*100}%"></i></div><span style="font-size:12.5px"><b class="num">${money(p.exp)}</b> expected · ${pct(p.exp/ACC.bal)} of balance</span></div>`).join('')}</div>
+    <p class="note">Recommended = the plan with the highest expected recovery among those that fit the consumer’s budget. Fair to them, and the most likely to actually get paid.</p></div>`;
+}
+const LEVERS=E=>{const r=E.rec,o=[];if(!r)return o;
+  if(r.disc>0)o.push(['Lead with the savings',`“This takes ${money(ACC.bal-r.total)} off what you owe.” A concrete dollar figure persuades better than a percentage.`]);
+  o.push(['Tie it to payday',`They’re paid ${LBL.freq[S.it.freq].toLowerCase()}. Every date is set for the day after payday, so the money is there.`]);
+  if(E.hard)o.push(['Acknowledge the hardship first',`They told you about ${LBL.change[S.it.change].toLowerCase()}. Say you’re sorry to hear it before any numbers. Don’t ask for details.`]);
+  o.push(['Use the real deadline only',`The discount is held until ${fdw(addD(TODAY,S.policy.hold))} by policy. Say that date; never invent a sooner one.`]);
+  o.push(['Make it feel finished',`“When you’re done, the account is closed and the credit bureaus are updated.” Resolution is the benefit, not the threat.`]);
+  return o};
+function parse(t){
+  t=t.replace(/[’‘]/g,"'");
+  if(/don'?t owe|not mine|wrong amount|prove it|dispute|scam|never had/i.test(t))return['dispute'];
+  if(/lawyer|attorney|bankrupt/i.test(t))return['attorney'];
+  if(/stop calling|don'?t call|leave me alone|cease/i.test(t))return['cease'];
+  if(/\b(okay|ok|deal|agree|sounds good|let'?s do|i'?ll take|yes)\b/i.test(t))return['agree'];
+  if(/lost my job|hours|laid off|medical|hospital|sick/i.test(t))return['hardship'];
+  const m=t.replace(/,/g,'').match(/\$?\s?(\d{2,6})/);if(m)return['number',+m[1]];
+  if(/can'?t afford|too (high|much)|no money|broke|can'?t do/i.test(t))return['afford'];
+  if(/think about|call (you )?back|later|not sure|talk to my/i.test(t))return['think'];
+  if(/less|lower|better deal|more off|discount/i.test(t))return['less'];
+  return['other'];
+}
+function coach(kind,val){
+  const E=engine(),L=ladder(E),P=S.policy,cur=L[Math.min(S.rung,L.length-1)];
+  const desc=p=>`${p.line}, ${money(p.total)} in total`;
+  switch(kind){
+    case 'dispute':S.dispute=true;return {stop:1,h:'Stop collecting',t:'“Understood. I’ve noted your dispute, and we’ll send you verification of the debt. We won’t ask for payment until then.” Log the dispute; the account pauses automatically.',c:'FDCPA §809(b): no collection until verification is mailed'};
+    case 'attorney':S.stop=true;return {stop:1,h:'Stop and get the attorney’s details',t:'“Thanks for telling me. Could I have your attorney’s name and phone number?” Then end the call. All contact goes through the attorney from here.',c:'FDCPA §805(a)(2): contact the attorney, not the consumer'};
+    case 'cease':return {stop:1,h:'Honor it',t:'“Understood, we’ll stop calling. Your plan options stay open in the app if you want to look later.” Update the contact preference.',c:'Contact preference recorded'};
+    case 'agree':S.closed=cur;return {h:'Close it',t:`“Great. That’s ${desc(cur)}, first payment ${fdw(cur.sched[0][0])}. I’m sending the agreement and a link to the app now, and you’ll get a reminder the day before each payment.”`,c:'Terms confirmed in writing'};
+    case 'hardship':{const d=E.plans.find(p=>p.k==='D');return {h:'Empathize, then offer the hardship plan',t:`“I’m sorry you’re dealing with that. We can keep it small: ${d.line}.” Don’t ask about medical or job details.`,c:'No pressure on hardship'}}
+    case 'afford':{if(S.rung<L.length-1){S.rung++;const p=L[S.rung];return {h:`Step down to plan ${p.k}`,t:`“Let’s make it fit. How about ${desc(p)}? That’s set for the day after your payday.”`,c:'Within policy'}}
+      return {h:'Ask what they can do',t:`“What could you manage each payday?” Anything under ${money(E.plans.find(p=>p.k==='D').mo)} a month needs supervisor approval; log it as a request.`,c:'Within policy'}}
+    case 'number':{const n=val;
+      if(n>=E.floor&&n<=ACC.bal)return {h:'That works as a lump sum',t:`“If you can pay ${money(n)} at once, I can settle the account for that. When could you send it?” Floor is ${money(E.floor)}.`,c:'At or above the policy floor'};
+      const months=Math.ceil(E.floor/n);if(n>=P.minPay&&months<=P.maxTerm){S.closed={...cur,line:`${months} payments of ${money(n)}`,total:n*months};return {h:'Accept it as a monthly amount',t:`“${money(n)} a month works. That’s ${months} payments, ${money(n*months)} in total. Shall I set it up for the day after your payday?”`,c:'Within max discount and term'}}
+      return {h:'Too low to approve today',t:`“I can’t approve ${money(n)} today, but ${desc(L[L.length-1]||cur)} could work. Or I can send your number to a supervisor.”`,c:'Below policy: needs approval'}}
+    case 'think':return {h:'Give them time, keep the offer real',t:`“Of course. This offer is held until ${fdw(addD(TODAY,P.hold))}. I’ll send it to your phone. When’s a good time to check back?” Book the follow-up.`,c:'Real deadline from policy'};
+    case 'less':{const best=L.filter(p=>p.disc>0).sort((a,b)=>b.disc-a.disc)[0];if(cur.disc>0)return {h:'Re-anchor on the savings',t:`“This plan already takes ${money(ACC.bal-cur.total)} off.${best&&best!==cur?` The most we can take off is ${money(ACC.bal-best.total)}, with ${best.line.charAt(0).toLowerCase()+best.line.slice(1)}.`:''}”`,c:'Within policy'};
+      if(best){S.rung=L.indexOf(best);return {h:'Trade a little more per month for a discount',t:`“If you can do ${best.line.charAt(0).toLowerCase()+best.line.slice(1)}, you’d save ${money(ACC.bal-best.total)}. Would that work?”`,c:'Within policy'}}
+      return {h:'Hold the line',t:'“This is the lowest monthly payment we can offer. I can send your request to a supervisor if you need less.”',c:'Within policy'}}
+    default:return {h:'Ask about timing, not willingness',t:'“When’s your next payday? Let’s line the first payment up with it.”',c:'Neutral'};
+  }
+}
+function colCoach(E){
+  if(!S.signed)return `<div class="panel"><h2>Negotiation coach</h2><p class="muted">${ACC.name} hasn’t signed up yet. Once he does and answers the questions, the call plan builds from his answers.</p></div>`;
+  if(S.step<IQ.length)return `<div class="panel"><h2>Negotiation coach</h2><p class="muted">The call plan builds from the consumer’s intake. Finish the questions on the phone first.</p></div>`;
+  const L=ladder(E),lv=LEVERS(E);
+  if(!L.length)return `<div class="panel"><h2>Negotiation coach</h2><p class="muted">No plan fits this budget under current policy. Ask what they can pay and route it to a supervisor, or widen the policy above.</p></div>`;
+  const cur=L[Math.min(S.rung,L.length-1)];
+  return `<div class="panel"><div class="panel-hd"><h2>Call plan</h2><span class="pill acc">Open with plan ${L[0].k}</span></div>
+    <div class="twocol"><div><div class="lbl" style="margin-bottom:6px">Offer ladder, best expected recovery first</div><ul class="ladder">${L.map((p,i)=>`<li class="${i===Math.min(S.rung,L.length-1)?'cur':''}"><span class="n">${p.k}</span><span>${esc(p.name)}<br><span class="muted" style="font-weight:400;font-size:12px">${esc(p.line)}</span></span><span class="num">${money(p.exp)}</span></li>`).join('')}
+      <li class="floor"><span class="n" style="background:var(--bad)">!</span><span>Floor: ${money(E.floor)} as a lump sum (${pct(S.policy.maxDisc)} off). Below this needs a supervisor.</span><span></span></li></ul></div>
+    <div><div class="lbl" style="margin-bottom:6px">How to persuade, fairly</div><ul class="checks">${lv.map(x=>`<li><span class="ic ok">✓</span><div><b>${x[0]}</b><span>${esc(x[1])}</span></div></li>`).join('')}</ul></div></div>
+    <div class="say" style="margin-top:12px"><b>Opening</b>“Hi ${ACC.name}, this is [agent] from Keystone Recovery Partners. This is a communication from a debt collector. I saw you looked at your options for the ${ACC.creditor} account. Based on what you shared, ${esc(L[0].line.charAt(0).toLowerCase()+L[0].line.slice(1))} would settle it${L[0].disc?` and save you ${money(ACC.bal-L[0].total)}`:''}. Does that work for you?”</div></div>
+  <div class="panel"><div class="panel-hd"><h2>Live coaching</h2><span class="muted" style="font-size:12.5px">Type what the consumer says, or tap a common objection</span></div>
+    <div class="cchat" id="cchat">${S.chat.length?S.chat.map(m=>m.who==='them'?`<div class="them">${esc(m.t)}</div>`:`<div class="say ${m.stop?'stop':''}"><b>${esc(m.h)}</b>${esc(m.t)}<div style="margin-top:4px"><span class="pill ${m.stop?'bad':'good'}">${esc(m.c)}</span></div></div>`).join(''):'<p class="muted" style="margin:0">Waiting for the call to start.</p>'}</div>
+    <div class="chips" style="margin:10px 0">${[['Can’t afford it','I can’t afford that much a month.'],['Wants less','Can you take less than that?'],['Needs to think','I need to think about it.'],['Hardship','I just got my hours cut.'],['Disputes it','I don’t think I owe this.'],['Has a lawyer','Talk to my lawyer.'],['Agrees','Okay, let’s do that.']].map(([l,t])=>`<button class="chip" data-act="obj" data-arg="${esc(t)}">${l}</button>`).join('')}</div>
+    <form class="compose" id="coachForm"><input id="coachIn" placeholder="What did the consumer say?" aria-label="What the consumer said"><button class="btn primary">Coach me</button></form>
+    <div class="btns" style="margin-top:10px"><button class="btn" data-act="mock">Play a sample call</button><button class="btn" data-act="resetCall">Reset call</button></div>
+    ${S.closed?`<div class="banner good" style="margin-top:10px"><b>Deal reached:</b> ${esc(S.closed.line)}, ${money(S.closed.total)} total.</div>`:''}
+    <p class="note">Every suggested line is checked before it’s shown: debt-collector disclosure at the start, no threats or invented deadlines, accurate credit statements, and an immediate stop on a dispute, an attorney or a request to stop calling.</p></div>`;
+}
+function colRequests(E){
+  if(!S.req)return `<div class="panel"><h2>Requests</h2><p class="muted" style="margin:0">When the consumer taps “None of these work”, their request lands here with a suggested counter.</p></div>`;
+  const P=S.policy,r=S.req,months=Math.min(P.maxTerm,Math.ceil(ACC.bal/r.ask)),total=r.ask*months,d=1-total/ACC.bal,ok=d<=P.maxDisc+1e-9&&r.ask>=P.minPay;
+  const cPer=Math.ceil(E.floor/P.maxTerm);
+  const counter=ok?{line:`${months} payments of ${money(r.ask)}`,total,per:r.ask,n:months}:{line:`${P.maxTerm} payments of ${money(cPer)}`,total:cPer*P.maxTerm,per:cPer,n:P.maxTerm};
+  S._counter=counter;
+  return `<div class="panel"><div class="panel-hd"><h2>${ACC.name} asked for ${money(r.ask)} a month</h2><span class="pill warn">${S.counter?'Counter sent':'Needs a decision'}</span></div>
+    <p style="margin:0">${esc(r.reason)}. Start: ${esc(r.when.toLowerCase())}.</p>
+    <div class="facts" style="margin-top:10px"><div><div class="l">Their ask, ${months} mo</div><div class="v">${money(total)}</div></div><div><div class="l">Implied discount</div><div class="v">${pct(d)}</div></div><div><div class="l">Policy max</div><div class="v">${pct(P.maxDisc)}</div></div></div>
+    <div class="say" style="margin-top:10px"><b>${ok?'Within policy: approve as asked':'Suggested counter, at the policy floor'}</b>${esc(counter.line)}, ${money(counter.total)} total.</div>
+    <div class="btns" style="margin-top:10px"><button class="btn primary" data-act="approve" ${S.counter?'disabled':''}>Send to ${ACC.name}</button></div></div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const pg=S.page;
+  const hd=pg==='signup'?'':`<div class="ph-bar"><b>Salida</b><button class="av ${pg==='profile'?'on':''}" data-act="page" data-arg="profile" aria-label="Profile">MB</button></div>`;
+  const body=({signup:pSignup,profile:pProfile,plans:pPlans,plan:pPlan,credit:pCredit})[pg]();
+  $('#screen').innerHTML=hd+`<div class="ph-body" id="phb">${body}</div>`+(S.qOpen&&S.step<IQ.length?modalQ():'');
+}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
+function say(t){S.chat.push({who:'them',t});S.chat.push(coach(...parse(t)))}
+function page(p){S.page=p;render();const b=$('#phb');if(b)b.scrollTop=0}
+function finishQ(){S.qOpen=false;S.page='plans';render();toast('Plans built from your answers.')}
+const ACT={
+  ctab:t=>{S.ctab=t;render()},
+  page:p=>page(p),
+  changePlan:()=>{S.pick=S.plan.k;page('plans')},
+  sso:v=>{S.via=v==='email'?'email':v==='phone'?'phone number':v;S.signing='verify';render()},
+  verify:()=>{S.signing='loading';render();setTimeout(()=>{S.signed=true;S.signing=null;page('profile');toast('Account found. Your details are loaded from Keystone.');setTimeout(()=>{if(S.page==='profile'&&S.step<IQ.length){S.qOpen=true;render()}},1300)},1200)},
+  openQ:()=>{S.qOpen=true;render()},closeQ:()=>{S.qOpen=false;render()},
+  preset:v=>{$('#numIn').value=v},
+  numNext:()=>{const el=$('#numIn');if(el.value===''||!(+el.value>=0)){toast('Enter an amount.');return}const q=IQ[S.step];S.draft[q.k]=+el.value;S.it[q.k]=+el.value;S.step++;S.step>=IQ.length?finishQ():render()},
+  answer:v=>{S.it[IQ[S.step].k]=v;S.step++;S.step>=IQ.length?finishQ():render()},
+  back:()=>{S.step=Math.max(0,S.step-1);render()},
+  redo:()=>{S.step=0;S.pick=null;S.rung=0;S.chat=[];S.closed=null;S.qOpen=true;render()},
+  pick:k=>{S.pick=k;render()},
+  accept:()=>{const p=shown(engine()).find(x=>x.k===S.pick);S.plan=p;S.switched=null;S.paid=0;S.viewK=null;S.celebrate={t:'Plan set',s:p.disc?`You’re on track to save ${money(ACC.bal-p.total)}.`:'Your payments are lined up with payday.'};page('plan')},
+  viewK:k=>{S.viewK=k;render()},
+  switchPlan:k=>{const p=shown(engine()).find(x=>x.k===k);if(!p)return;let rem=S.plan.sched.slice(0,S.paid).reduce((m,x)=>m+x[1],0),i=0;const sched=p.sched.map(x=>[x[0],x[1]]);
+    while(rem>0&&sched[i]){if(rem>=sched[i][1]){rem-=sched[i][1];i++}else{sched[i][1]-=rem;rem=0}}
+    S.switched={...S.plan,paid:S.paid};S.plan={...p,sched};S.paid=i;S.viewK=null;S.celebrate=null;S.page='plan';render();const b=$('#phb');if(b)b.scrollTop=0;toast('Plan updated.')},
+  undoSwitch:()=>{const o=S.switched;if(!o)return;S.paid=o.paid;S.plan=o;S.switched=null;S.viewK=null;render();toast('Back on your previous plan.')},
+  acceptCounter:()=>{const c=S.counter,start=addD(nextPay(S.it.freq),1),sched=[];for(let i=0;i<c.n;i++)sched.push([addM(start,i),c.per]);
+    S.plan={name:'Approved plan',line:c.line,total:c.total,disc:1-c.total/ACC.bal,sched,mo:c.per};S.req=null;S.counter=null;S.paid=0;S.celebrate={t:'Plan set',s:'Your payments are lined up with payday.'};page('plan')},
+  pay:()=>{S.paid++;const n=S.plan.sched.length;S.celebrate=S.paid>=n?{t:'Account paid off',s:'Nice work.'}:S.paid===1?{t:'First payment done',s:'The hardest one is behind you.'}:(S.paid/n>=.5&&(S.paid-1)/n<.5)?{t:'Halfway there',s:`${n-S.paid} payments to go.`}:null;toast('Payment received.');render()},
+  uncel:()=>{S.celebrate=null;render()},
+  openForm:()=>{S.form=true;render()},
+  toPlans:()=>page(S.plan?'plan':S.step>=IQ.length?'plans':'profile'),
+  fund:()=>{S.fund=Math.min(500,S.fund+20);render()},
+  dispute:()=>{S.dispute=true;page('plans');toast('Dispute recorded. Collection is paused.')},
+  lawyer:()=>{S.stop=true;page('plans')},
+  obj:t=>{say(t);render()},
+  resetCall:()=>{S.chat=[];S.rung=0;S.closed=null;S.dispute=false;S.stop=false;render()},
+  mock:()=>{ACT.resetCall();const seq=['I can’t afford that much every month.','Can you take less than that?','I need to think about it.','Okay, let’s do that.'];let i=0;
+    const step=()=>{if(i>=seq.length)return;say(seq[i++]);render();setTimeout(step,900)};setTimeout(step,300)},
+  approve:()=>{S.counter=S._counter;render();toast(`Sent. ${ACC.name} can accept it in the app.`)},
+  restart:()=>{fresh();render()},
+  toast:m=>toast(m),
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;if(t.tagName==='A')e.preventDefault();ACT[t.dataset.act]?.(t.dataset.arg)});
+document.addEventListener('input',e=>{if(e.target.matches('[data-pol]')){S.policy[e.target.dataset.pol]=+e.target.value;S.pick=null;const id=e.target.id;render();$('#'+id)?.focus()}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-bill]')){S.bills[+e.target.dataset.bill].on=e.target.checked;toast(e.target.checked?'Reminder on.':'Reminder off.')}});
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='reqForm'){S.req={ask:Math.max(10,+$('#rAmt').value||0),when:$('#rWhen').value,reason:$('#rWhy').value};S.form=false;render();toast('Request sent to Keystone.')}
+  if(e.target.id==='coachForm'){const v=$('#coachIn').value.trim();if(v){say(v);render()}}
+  if(e.target.id==='spendForm'){const a=+$('#sAmt').value;if(!(a>0))return;S.spend[+$('#sCat').value].amt+=a;render();toast(`Added ${money(a)}.`)}
+});
+render();
+}
+</script>
+
+</body></html>
